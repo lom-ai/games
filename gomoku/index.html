@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>五子棋 五目並べ</title>
-<meta name="claude:search" content="A two-player same-screen gomoku (five in a row) game for a tablet laid flat between two players sitting face to face, in a warm tea-house wood style. A 15x15 wooden board sits in the middle and each player's info faces them at their own end: whose turn it is, which colour they hold, the match score, a take-back button and a resign button. Tapping an intersection shows a preview stone with guide lines and tapping the same spot again places it; the winning five are joined by a glowing line. Colours swap every game. Both players tap to get ready, then a 3-2-1 countdown. Each player can switch their own side between Chinese and Japanese. A vs-computer mode with three difficulty levels.">
+<meta name="claude:search" content="A two-player same-screen gomoku (five in a row) game for a tablet laid flat between two players sitting face to face, in a warm tea-house wood style. A 15x15 wooden board sits in the middle and each player's info faces them at their own end: whose turn it is, which colour they hold, the match score, a take-back button and a resign button. Tapping an intersection shows a preview stone with guide lines and tapping the same spot again places it; the winning five are joined by a glowing line. Colours swap every game. Both players tap to get ready and the game starts straight away. Each player can switch their own side between Chinese and Japanese. A vs-computer mode with three difficulty levels.">
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#2a1a0e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -219,7 +219,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();const a=toArena
   if(hitR(langBtn(),fx,fy,8)){lang[pl]=lang[pl]==='zh'?'ja':'zh';try{localStorage.setItem('gomoku-lang'+pl,lang[pl])}catch(err){}beep(600,.05,'square',.04);return}
   if(state==='ready'||(state==='over'&&performance.now()-overAt>800)){if(!ready[pl]){ready[pl]=true;beep(pl?520:660,.08,'square',.05)}
     if(ai)ready[1]=true;
-    if(ready[0]&&ready[1]){reset();state='count';count=3;beep(494,.1,'square',.05)}}},{passive:false});
+    if(ready[0]&&ready[1]){reset();state='play';beep(988,.2,'square',.06);cpuIfTurn()}}},{passive:false});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
