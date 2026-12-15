@@ -20,11 +20,11 @@ canvas{display:block;width:100%;height:100%}
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 // ── 平衡参数 ──
-const N=5,BTN=2,BTN_LATE=3,LIFE=2.6,LIFE_LATE=1.8,DUR=60,HEARTS=3,HOP0=.3,HOPK=.06,BV=1.95,WARN=1.0,INV=1.2,COMBO=1.5,BAND=.3,LATE=15;
+const N=5,BTN=2,BTN_LATE=3,LIFE=2.6,LIFE_LATE=1.8,DUR=60,HEARTS=3,HOP0=.3,HOPK=.06,BV=1.95,WARN=1.0,INV=1.2,COMBO=1.5,BAND=.3,LATE=15,FCD=.8,MAXV=2;let vid=0;
 const COL={bg:'#080a22',plat:'#141a4a',tile:'#1f2766',tile2:'#262f78',p:['#3fd0ff','#ff5a8a']};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const L={zh:{title:'激光网球',how:'点自己的地砖，角色就跳过去',rule:'跳在空中时，激光打不到你',rule2:'踩亮起的砖 = 给对面发激光',rule3:'1.5 秒内连踩两块：同一行/列 = 两道平行激光，否则 = 十字激光',rule4:'亮砖过几秒会消失，要抢',hearts:'每人 3 颗心，先被打光的输',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'输了',draw:'平局',left:'剩余',total:'总比分',again:'点这里再来一局',fast:'加速 ',sec:'秒',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度',st:(a,b)=>'发射 '+a+' · 躲开 '+b,quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面举白旗了','对面表示：激光太晃眼了','不战而屈人之兵','胜利来得太突然了','对面说：下一局才是认真的','对面去找墨镜了']},
- ja:{title:'レーザーテニス',how:'自分のタイルをタップするとジャンプ',rule:'空中にいる間はレーザーに当たらない',rule2:'光るタイルを踏む = 相手にレーザー',rule3:'1.5 秒以内に 2 枚：同じ列なら平行 2 本、違えば十字',rule4:'光るタイルは数秒で消える、急いで',hearts:'ハートは 3 つ、先になくなった方の負け',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'負け',draw:'引き分け',left:'残り',total:'通算',again:'タップしてもう一回',fast:'加速 ',sec:'秒',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さを選ぶ',st:(a,b)=>'発射 '+a+' · 回避 '+b,quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手が白旗を上げた','相手：レーザーがまぶしすぎた','戦わずして勝つ','勝利は突然に','相手：次が本番だから','相手はサングラスを探しに行った']}};
+const L={zh:{title:'激光网球',how:'点自己的地砖，角色就跳过去',rule:'跳在空中时，激光打不到你',rule2:'踩亮起的砖 = 给对面发激光（砖变暗 = 要等一下）',rule3:'1.5 秒内连踩两块：同一行/列 = 两道平行激光，否则 = 十字激光',rule4:'亮砖过几秒会消失，要抢',hearts:'每人 3 颗心，先被打光的输',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'输了',draw:'平局',left:'剩余',total:'总比分',again:'点这里再来一局',fast:'加速 ',sec:'秒',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度',st:(a,b)=>'发射 '+a+' · 躲开 '+b,quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面举白旗了','对面表示：激光太晃眼了','不战而屈人之兵','胜利来得太突然了','对面说：下一局才是认真的','对面去找墨镜了']},
+ ja:{title:'レーザーテニス',how:'自分のタイルをタップするとジャンプ',rule:'空中にいる間はレーザーに当たらない',rule2:'光るタイルを踏む = 相手にレーザー（暗い間は待つ）',rule3:'1.5 秒以内に 2 枚：同じ列なら平行 2 本、違えば十字',rule4:'光るタイルは数秒で消える、急いで',hearts:'ハートは 3 つ、先になくなった方の負け',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'負け',draw:'引き分け',left:'残り',total:'通算',again:'タップしてもう一回',fast:'加速 ',sec:'秒',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さを選ぶ',st:(a,b)=>'発射 '+a+' · 回避 '+b,quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手が白旗を上げた','相手：レーザーがまぶしすぎた','戦わずして勝つ','勝利は突然に','相手：次が本番だから','相手はサングラスを探しに行った']}};
 let lang=[0,1].map(i=>{try{const v=localStorage.getItem('lasertennis-lang'+i);if(v==='zh'||v==='ja')return v}catch(e){}return /^ja/i.test(navigator.language||'')?'ja':'zh'});
 const S=pl=>L[lang[pl]];
 let ai=false,aiLv=1;try{ai=localStorage.getItem('lasertennis-ai')==='1';const v=+localStorage.getItem('lasertennis-ailv');if(v>=0&&v<3)aiLv=v}catch(e){}
@@ -53,7 +53,7 @@ let quit=-1,quitLine=0;
 const qb=pl=>{const w=P[pl].qa>0?230:96;return{x:W/2-w/2,y:H-42,w,h:34}};
 let state='ready',ready=[false,ai],count=0,timeLeft=DUR,wins=[0,0],overAt=0,clock=0;
 let P,B,beams,btnCd,parts=[],shake=0,flash=[0,0];
-function reset(){P=[0,1].map(()=>({hp:HEARTS,r:2,c:2,lb:null,hop:null,q:null,inv:0,fired:0,dodged:0,last:-99,qa:0,th:.4}));
+function reset(){P=[0,1].map(()=>({hp:HEARTS,r:2,c:2,lb:null,hop:null,q:null,inv:0,fcd:0,fired:0,dodged:0,last:-99,qa:0,th:.4}));
   B=[[],[]];beams=[];btnCd=[1,1];timeLeft=DUR;clock=0;quit=-1}
 reset();
 
@@ -71,7 +71,7 @@ function hop(pl,r,c){const p=P[pl];if(p.hop){p.q={r,c};return}
   p.hop={fr:p.r,fc:p.c,tr:r,tc:c,t:0,d:hopDur(p.r,p.c,r,c)};beep(pl?520:620,.06,'triangle',.04)}
 function land_(pl){const p=P[pl],h=p.hop;p.r=h.tr;p.c=h.tc;p.hop=null;
   const a=loc(pl,cellX(p.c),cellY(p.r));burst(a.x,a.y,'rgba(255,255,255,.5)',5,70);
-  if(state==='play'){const i=B[pl].findIndex(b=>b.r===p.r&&b.c===p.c);if(i>=0)fire(pl,i)}
+  tryFire(pl);
   if(p.q){const q=p.q;p.q=null;hop(pl,q.r,q.c)}}
 
 // ── 按钮砖 & 激光 ──
@@ -80,9 +80,9 @@ function spawnBtn(pl){const p=P[pl],ps=pos(p),free=[];
     const d=Math.hypot(r-ps.r,c-ps.c);if(d<.5)continue;free.push({r,c,d})}
   const far=free.filter(f=>f.d>=2),pool=far.length?far:free;if(!pool.length)return;
   const f=pool[Math.floor(Math.random()*pool.length)];B[pl].push({r:f.r,c:f.c,age:0,life:timeLeft<LATE?LIFE_LATE:LIFE})}
-function addBeam(owner,kind,late,dir,off){dir=dir||(kind==='row'?1:(Math.random()<.5?1:-1));off=off||0;
-  beams.push({to:1-owner,owner,kind,dir,p:(dir>0?-.3:N+.3)-dir*off,warn:late?.8:WARN,v:BV*(late?1.15:1),hit:false,dod:false})}
-function fire(pl,i){const p=P[pl],b=B[pl][i],late=timeLeft<LATE;B[pl].splice(i,1);btnCd[pl]=.5;p.fired++;
+function canFire(pl){return P[pl].fcd<=0&&new Set(beams.filter(b=>b.owner===pl).map(b=>b.vid)).size<MAXV}  function tryFire(pl){const p=P[pl];if(state!=='play'||p.hop||!canFire(pl))return;const i=B[pl].findIndex(b=>b.r===p.r&&b.c===p.c);if(i>=0)fire(pl,i)}  function addBeam(owner,kind,late,dir,off){dir=dir||(kind==='row'?1:(Math.random()<.5?1:-1));off=off||0;
+  beams.push({to:1-owner,owner,kind,dir,p:(dir>0?-.3:N+.3)-dir*off,vid,warn:late?.8:WARN,v:BV*(late?1.15:1),hit:false,dod:false})}
+function fire(pl,i){const p=P[pl],b=B[pl][i],late=timeLeft<LATE;B[pl].splice(i,1);btnCd[pl]=.5;p.fired++;p.fcd=FCD;vid++;
   const a=loc(pl,cellX(b.c),cellY(b.r));burst(a.x,a.y,COL.p[pl],18,260);
   if(clock-p.last<COMBO&&p.lb){const sr=p.lb.r===b.r,scol=p.lb.c===b.c;
     if(sr||scol){const kind=sr?'row':'col',dir=kind==='row'?1:(Math.random()<.5?1:-1);addBeam(pl,kind,late,dir,0);addBeam(pl,kind,late,dir,1.5)}
@@ -117,9 +117,9 @@ function update(dt){
   shake=Math.max(0,shake-dt*40);flash=flash.map(f=>Math.max(0,f-dt*2));
   if(state==='count'){const b=Math.ceil(count);count-=dt;if(count<=0){state='play';beep(988,.25,'square',.06)}else if(Math.ceil(count)!==b)beep(494,.1,'square',.05)}
   if(state!=='play'&&state!=='count')return;
-  P.forEach((p,pl)=>{p.qa=Math.max(0,p.qa-dt);p.inv=Math.max(0,p.inv-dt);if(p.hop){p.hop.t+=dt;if(p.hop.t>=p.hop.d)land_(pl)}});
+  P.forEach((p,pl)=>{p.qa=Math.max(0,p.qa-dt);p.inv=Math.max(0,p.inv-dt);p.fcd=Math.max(0,p.fcd-dt);if(p.hop){p.hop.t+=dt;if(p.hop.t>=p.hop.d)land_(pl)}});
   if(state!=='play')return;
-  clock+=dt;if(ai)aiStep(dt);
+  clock+=dt;if(ai)aiStep(dt);tryFire(0);tryFire(1);
   timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end();return}
   const late=timeLeft<LATE;
   for(let pl=0;pl<2;pl++){btnCd[pl]-=dt;B[pl].forEach(b=>b.age+=dt);B[pl]=B[pl].filter(b=>b.age<b.life);if(B[pl].length<(late?BTN_LATE:BTN)&&btnCd[pl]<=0){spawnBtn(pl);btnCd[pl]=.35}}
@@ -149,9 +149,9 @@ function beamLine(kind,p,col,alpha,w){const lo=-14,hi=GW+14;cx.save();cx.globalA
 
 function drawField(pl){asPlayer(pl,()=>{const now=performance.now()/1000,col=COL.p[pl],p=P[pl];
   plat(21);cx.fillStyle=col;cx.globalAlpha=.45+flash[pl]*.5;cx.fill();cx.globalAlpha=1;plat(16);cx.fillStyle=COL.plat;cx.fill();
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!OK(r,c))continue;const b=B[pl].find(q=>q.r===r&&q.c===c),x=gx0+c*CS+6,y=gy0+r*CS+6,s=CS-12;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!OK(r,c))continue;const b=B[pl].find(q=>q.r===r&&q.c===c),dim=state==='play'&&!canFire(pl),x=gx0+c*CS+6,y=gy0+r*CS+6,s=CS-12;
     if(b){const rem=Math.max(0,1-b.age/b.life),dying=b.life-b.age<.5&&!calm&&Math.sin(now*30)<0,pulse=dying?.25:calm?.8:.65+.35*Math.sin(now*8),grow=Math.min(1,b.age*5);cx.save();cx.shadowColor=col;cx.shadowBlur=calm?0:24*pulse;
-      rr(x,y,s,s,12);cx.fillStyle=col;cx.globalAlpha=.55+.45*pulse*grow;cx.fill();cx.restore();
+      rr(x,y,s,s,12);cx.fillStyle=col;cx.globalAlpha=(dim?.22:.55+.45*pulse*grow);if(dim)cx.shadowBlur=0;cx.fill();cx.restore();
       const is=s*.5*rem;rr(x+s/2-is/2,y+s/2-is/2,is,is,Math.min(6,is/2));cx.fillStyle='rgba(255,255,255,.85)';cx.fill()}
     else{rr(x,y,s,s,12);cx.fillStyle=(r+c)%2?COL.tile2:COL.tile;cx.fill();rr(x,y,s,s*.18,6);cx.fillStyle='rgba(255,255,255,.06)';cx.fill()}}
   // 预警 + 激光（裁剪在平台内）
