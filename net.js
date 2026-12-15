@@ -7,19 +7,20 @@
 //   loop 里：if(!NET.guest)update(dt); NET.frame(); draw();
 //   draw 里 cx.scale(k,k) 之后：if(NET.flip){cx.translate(W,H);cx.rotate(Math.PI)}
 (function(){
-const css=`#netp{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;font:16px/1.5 "PingFang SC","Hiragino Sans",system-ui,sans-serif;color:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+const css=`#netp{position:fixed;inset:0;z-index:60;background:rgba(14,9,32,.78);display:flex;align-items:center;justify-content:center;font:16px/1.5 "PingFang SC","Hiragino Sans","Microsoft YaHei",system-ui,sans-serif;color:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #netp[hidden]{display:none}
-#netp .box{background:#262626;border:3px solid #ffb020;border-radius:16px;padding:20px;width:min(420px,92vw);text-align:center}
-#netp h2{margin:0 0 6px;font-size:22px;color:#ffb020}
-#netp .hint{margin:0 0 14px;font-size:13px;color:#bbb}
-#netp button{font:700 17px system-ui,sans-serif;padding:12px 18px;border:0;border-radius:12px;background:#ffb020;color:#161616;min-height:48px;cursor:pointer}
-#netp button.ghost{background:transparent;color:#ccc;border:1.5px solid #666;margin-top:12px}
-#netp .row{display:flex;gap:8px;justify-content:center;margin-top:12px}
-#netp .pin{font:700 26px system-ui,sans-serif;width:130px;text-align:center;letter-spacing:8px;border-radius:12px;background:#fff;color:#161616;padding:8px 0 8px 8px;min-height:48px}
-#netp .pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:12px}
-#netp .pad button{background:#3a3a3a;color:#fff;font-size:22px;padding:0;min-height:50px}
-#netp .code{font:900 44px system-ui,sans-serif;letter-spacing:10px;color:#ffb020;min-height:10px;margin-top:8px}
-#netp .st{min-height:24px;margin-top:10px;font-size:14px;color:#ccc}`;
+#netp .box{background:#2c2352;border:4px solid #110b24;box-shadow:0 8px 0 #110b24,inset 0 0 0 3px #ffc933;border-radius:26px;padding:22px 20px 20px;width:min(420px,92vw);text-align:center}
+#netp h2{margin:0 0 6px;font-size:22px;font-weight:900;color:#ffc933}
+#netp .hint{margin:0 0 14px;font-size:13px;color:#b9b2dc}
+#netp button{font:800 17px "PingFang SC","Hiragino Sans",system-ui,sans-serif;padding:10px 18px;border:3px solid #110b24;border-radius:16px;background:#ffc933;color:#110b24;min-height:50px;cursor:pointer;box-shadow:0 4px 0 #110b24;transition:transform .08s,box-shadow .08s}
+#netp button:active{transform:translateY(3px);box-shadow:0 1px 0 #110b24}
+#netp button.ghost{background:transparent;color:#b9b2dc;border-color:rgba(255,255,255,.3);box-shadow:none;margin-top:14px}
+#netp .row{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:14px}
+#netp .pin{font:900 26px system-ui,sans-serif;width:130px;text-align:center;letter-spacing:8px;border-radius:16px;background:#fff;color:#110b24;border:3px solid #110b24;padding:6px 0 6px 8px;min-height:50px}
+#netp .pad{display:grid;grid-template-columns:repeat(3,64px);gap:10px;justify-content:center;margin-top:14px}
+#netp .pad button{background:#3e3374;color:#fff;font-size:22px;padding:0;min-height:50px}
+#netp .code{font:900 44px system-ui,sans-serif;letter-spacing:10px;color:#ffc933;min-height:10px;margin-top:8px}
+#netp .st{min-height:24px;margin-top:10px;font-size:14px;color:#b9b2dc}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const el=document.createElement('div');el.id='netp';el.hidden=true;
 el.innerHTML=`<div class="box"><h2>联机对战 / オンライン対戦</h2>
