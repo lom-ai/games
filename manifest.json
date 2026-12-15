@@ -3,8 +3,8 @@
   "short_name": "小游戏",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#161616",
-  "theme_color": "#161616",
+  "background_color":"#1c1538",
+  "theme_color":"#1c1538",
   "icons": [
     {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"},
     {"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"},
