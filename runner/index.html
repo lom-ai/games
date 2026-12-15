@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>田径选手 ランナー対決</title>
 <meta name="claude:search" content="A two-player same-screen endless-runner race for a tablet laid flat between two players sitting face to face, in a neon tunnel style. Each player sees their own three-lane track running toward the middle of the screen; swipe left or right to change lanes, swipe up or tap to jump over low hurdles, swipe down to slide under high bars. Both tracks have the same obstacles and keep speeding up; each player has three hearts, and the first to lose them all loses. Chinese and Japanese per side, and a vs-computer mode with three levels. Similar to a subway-runner style party minigame. Two tablets on the same Wi-Fi can also play each other online with a four-digit room code.">
+<script src="../ui.js"></script>
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#0d0620;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -191,16 +192,15 @@ function hud(pl){asPlayer(pl,()=>{const p=P[pl],t=S(pl),col=COL.p[pl],by=H-62;
   for(let i=0;i<HEARTS;i++)heart(26+i*32,by,24,i<p.hp?col:'rgba(255,255,255,.15)');
   txt(Math.floor(p.d)+t.m,W-16,by-10,24,'#fff','right',900);
   const lead=Math.floor(p.d-P[1-pl].d);txt(lead>=0?t.ahead+' '+lead+t.m:t.behind+' '+(-lead)+t.m,W-16,by+16,14,lead>=0?col:'rgba(255,255,255,.6)','right',700);
-  if(state==='play'&&!(ai&&pl===1)){const b=qb(pl),c=p.qa>0,lab=c?t.sure:t.quit;cx.fillStyle=c?'rgba(255,255,255,.25)':'rgba(255,255,255,.08)';cx.fillRect(b.x,b.y,b.w,b.h);cx.strokeStyle=c?'#fff':'rgba(255,255,255,.35)';cx.lineWidth=c?2.5:1.5;cx.strokeRect(b.x,b.y,b.w,b.h);txt(lab,b.x+b.w/2,b.y+b.h/2,Math.min(15,(b.w-12)/(lab.length*1.02)),c?'#fff':'rgba(255,255,255,.75)','center',700)}})}
+  if(state==='play'&&!(ai&&pl===1)){const b=qb(pl),c=p.qa>0,lab=c?t.sure:t.quit;UI.btn(cx,b,lab,{hot:c,depth:3})}})}
 
 function panel(pl,lines,o){o=o||{};const T_=o.L||S(pl),body=()=>{
-  const {cy,w,h}=PG();cx.fillStyle='rgba(18,8,40,.93)';cx.fillRect(W/2-w/2,cy-h/2,w,h);
-  cx.strokeStyle=COL.p[pl];cx.lineWidth=3;cx.strokeRect(W/2-w/2,cy-h/2,w,h);
-  const btn=(b,label)=>{cx.fillStyle='rgba(255,255,255,.12)';cx.fillRect(b.x,b.y,b.w,b.h);cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=1.5;cx.strokeRect(b.x,b.y,b.w,b.h);txt(label,b.x+b.w/2,b.y+b.h/2,15,'#fff','center',700)};
+  const {cy,w,h}=PG();UI.panel(cx,W/2-w/2,cy-h/2,w,h,COL.p[pl]);
+  const btn=(b,label)=>UI.btn(cx,b,label,{size:15});
   if(!o.cpu){btn(langBtn(),T_.other);if(pl===0)btn(modeBtn(),NET.on?NET.lbl(T_.other):ai?T_.vsC:T_.vsP)}
   const gap=h/(lines.length+1);lines.forEach((l,i)=>{const y=cy-h/2+gap*(i+1)+(i===0?8:0);
     if(l==='DIF'){const bw=(w-40)/3,bh=Math.min(gap*.9,42);difR=[];for(let j=0;j<3;j++){const bx=W/2-w/2+12+j*(bw+8),by=y-bh/2,on=aiLv===j;difR.push({x:bx,y:by,w:bw,h:bh});
-      cx.fillStyle=on?COL.p[pl]:'rgba(255,255,255,.08)';cx.globalAlpha=on?.25:1;cx.fillRect(bx,by,bw,bh);cx.globalAlpha=1;cx.strokeStyle=on?COL.p[pl]:'rgba(255,255,255,.3)';cx.lineWidth=on?3:1.5;cx.strokeRect(bx,by,bw,bh);
+      UI.opt(cx,{x:bx,y:by,w:bw,h:bh},on,COL.p[pl]);
       txt(T_.dn[j],bx+bw/2,by+bh/2,15,on?'#fff':'rgba(255,255,255,.7)','center',800)}return}
     txt(l[0],W/2,y,Math.min(l[1],w/(l[0].length*1.05+1)),l[2]||'#fff','center',l[3]||800)})};
   if(o.cpu){cx.save();cx.translate(0,aidy());body();cx.restore()}else asPlayer(pl,body)}
