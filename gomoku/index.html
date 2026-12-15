@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>五子棋 五目並べ</title>
 <meta name="claude:search" content="A two-player same-screen gomoku (five in a row) game for a tablet laid flat between two players sitting face to face, in a warm tea-house wood style. A 15x15 wooden board sits in the middle and each player's info faces them at their own end: whose turn it is, which colour they hold, the match score, a take-back button and a resign button. Tapping an intersection shows a preview stone with guide lines and tapping the same spot again places it; the winning five are joined by a glowing line. Colours swap every game. Both players tap to get ready and the game starts straight away. Each player can switch their own side between Chinese and Japanese. A vs-computer mode with three difficulty levels. Two tablets on the same Wi-Fi can also play each other online with a four-digit room code.">
+<script src="../ui.js"></script>
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#2a1a0e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,8 +167,7 @@ function drawBoard(){const now=performance.now();
     cx.lineWidth=3;winLine.forEach(p=>{cx.beginPath();cx.arc(ix(p.c),iy(p.r),SR+3,0,7);cx.stroke()});cx.restore()}}
 function drawParts(){parts.forEach(q=>{cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.col;cx.fillRect(q.x-3,q.y-3,6,6)});cx.globalAlpha=1}
 
-const rect=(b,label,hot)=>{cx.fillStyle=hot?'rgba(255,255,255,.25)':'rgba(255,255,255,.08)';cx.fillRect(b.x,b.y,b.w,b.h);cx.strokeStyle=hot?'#fff':'rgba(255,255,255,.35)';cx.lineWidth=hot?2.5:1.5;cx.strokeRect(b.x,b.y,b.w,b.h);
-  txt(label,b.x+b.w/2,b.y+b.h/2,Math.min(15,(b.w-12)/(label.length*1.02)),hot?'#fff':'rgba(255,255,255,.75)','center',700)};
+const rect=(b,label,hot)=>UI.btn(cx,b,label,{hot,depth:3});
 function hud(pl){if(state!=='play'&&state!=='count')return;asPlayer(pl,()=>{const t=S(pl),col=COL.p[pl],mine=state==='play'&&turn===pl,now=performance.now(),y0=BY+BW;
   if(mine){cx.save();cx.globalAlpha=calm?.9:.55+.4*Math.sin(now/260);cx.fillStyle=col;cx.shadowColor=col;cx.shadowBlur=calm?0:14;cx.fillRect(BX+20,y0+12,BW-40,4);cx.restore()}
   if(state==='play'){const s=mine?t.your:(ai&&turn===1?t.think:t.opp);cx.font='900 28px '+FONT;const tw=cx.measureText(s).width;
@@ -178,13 +178,12 @@ function hud(pl){if(state!=='play'&&state!=='count')return;asPlayer(pl,()=>{cons
   if(state==='play'&&!(ai&&pl===1)){rect(qb(pl),qa[pl]>0?t.sure:t.quit,qa[pl]>0);const u=canUndo(pl);cx.globalAlpha=u?1:.35;rect(ub(),t.undo(undoLeft[pl]),false);cx.globalAlpha=1}})}
 
 function panel(pl,lines,o){o=o||{};const T_=o.L||S(pl),body=()=>{
-  const {cy,w,h}=PG();cx.fillStyle='rgba(40,24,12,.93)';cx.fillRect(W/2-w/2,cy-h/2,w,h);
-  cx.strokeStyle=COL.p[pl];cx.lineWidth=3;cx.strokeRect(W/2-w/2,cy-h/2,w,h);
-  const btn=(b,label)=>{cx.fillStyle='rgba(255,255,255,.12)';cx.fillRect(b.x,b.y,b.w,b.h);cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=1.5;cx.strokeRect(b.x,b.y,b.w,b.h);txt(label,b.x+b.w/2,b.y+b.h/2,15,'#fff','center',700)};
+  const {cy,w,h}=PG();UI.panel(cx,W/2-w/2,cy-h/2,w,h,COL.p[pl]);
+  const btn=(b,label)=>UI.btn(cx,b,label,{size:15});
   if(!o.cpu){btn(langBtn(),T_.other);if(pl===0)btn(modeBtn(),NET.on?NET.lbl(T_.other):ai?T_.vsC:T_.vsP)}
   const gap=h/(lines.length+1);lines.forEach((l,i)=>{const y=cy-h/2+gap*(i+1)+(i===0?8:0);
     if(l==='DIF'){const bw=(w-40)/3,bh=Math.min(gap*.9,42);difR=[];for(let j=0;j<3;j++){const bx=W/2-w/2+12+j*(bw+8),by=y-bh/2,on=aiLv===j;difR.push({x:bx,y:by,w:bw,h:bh});
-      cx.fillStyle=on?COL.p[pl]:'rgba(255,255,255,.08)';cx.globalAlpha=on?.25:1;cx.fillRect(bx,by,bw,bh);cx.globalAlpha=1;cx.strokeStyle=on?COL.p[pl]:'rgba(255,255,255,.3)';cx.lineWidth=on?3:1.5;cx.strokeRect(bx,by,bw,bh);
+      UI.opt(cx,{x:bx,y:by,w:bw,h:bh},on,COL.p[pl]);
       txt(T_.dn[j],bx+bw/2,by+bh/2,15,on?'#fff':'rgba(255,255,255,.7)','center',800)}return}
     txt(l[0],W/2,y,Math.min(l[1],w/(l[0].length*1.05+1)),l[2]||'#fff','center',l[3]||800)})};
   if(o.cpu){cx.save();cx.translate(0,aidy());body();cx.restore()}else asPlayer(pl,body)}
