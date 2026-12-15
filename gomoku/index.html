@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>五子棋 五目並べ</title>
-<meta name="claude:search" content="A two-player same-screen gomoku (five in a row) game for a tablet laid flat between two players sitting face to face, in a warm tea-house wood style. A 15x15 wooden board sits in the middle and each player's info faces them at their own end: whose turn it is, which colour they hold, the match score, a take-back button and a resign button. Tapping an intersection shows a preview stone with guide lines and tapping the same spot again places it; the winning five are joined by a glowing line. Colours swap every game. Both players tap to get ready and the game starts straight away. Each player can switch their own side between Chinese and Japanese. A vs-computer mode with three difficulty levels.">
+<meta name="claude:search" content="A two-player same-screen gomoku (five in a row) game for a tablet laid flat between two players sitting face to face, in a warm tea-house wood style. A 15x15 wooden board sits in the middle and each player's info faces them at their own end: whose turn it is, which colour they hold, the match score, a take-back button and a resign button. Tapping an intersection shows a preview stone with guide lines and tapping the same spot again places it; the winning five are joined by a glowing line. Colours swap every game. Both players tap to get ready and the game starts straight away. Each player can switch their own side between Chinese and Japanese. A vs-computer mode with three difficulty levels. Two tablets on the same Wi-Fi can also play each other online with a four-digit room code.">
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#2a1a0e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -16,6 +16,7 @@ canvas{display:block;width:100%;height:100%}
 <body>
 <canvas id="c"></canvas>
 <a id="home" href="../" style="position:fixed;left:12px;top:50%;transform:translateY(-50%);background:rgba(45,28,14,.88);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font:700 14px system-ui,sans-serif;text-decoration:none;min-height:40px;display:flex;align-items:center">← 返回</a>
+<script src="../net.js"></script>
 <script>
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
@@ -36,7 +37,7 @@ const ix=i=>BX+CELL*(i+.5),iy=i=>BY+CELL*(i+.5);
 let SW,SH,DPR,land,k,ox,oy;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);SW=innerWidth;SH=innerHeight;cv.width=SW*DPR;cv.height=SH*DPR;
   land=SW>SH;const ew=land?SH:SW,eh=land?SW:SH;k=Math.min(ew/W,eh/H);ox=(ew-W*k)/2;oy=(eh-H*k)/2}
-function toArena(e){const u=land?e.clientY:e.clientX,v=land?SW-e.clientX:e.clientY;return{x:(u-ox)/k,y:(v-oy)/k}}
+function toArena(e){if(e._a)return e._a;const u=land?e.clientY:e.clientX,v=land?SW-e.clientX:e.clientY,x=(u-ox)/k,y=(v-oy)/k;return NET.flip?{x:W-x,y:H-y}:{x,y}}
 addEventListener('resize',resize);resize();
 const loc=(pl,x,y)=>pl===0?{x,y}:{x:W-x,y:H-y};
 
@@ -58,7 +59,7 @@ reset();
 
 let ac=null;
 function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
-function beep(f,d,type,vol){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function beep(f,d,type,vol){NET.b(f,d,type,vol);if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,col})}}
 function clack(){beep(180,.05,'square',.07);beep(1400,.025,'triangle',.04)}
 
@@ -180,7 +181,7 @@ function panel(pl,lines,o){o=o||{};const T_=o.L||S(pl),body=()=>{
   const {cy,w,h}=PG();cx.fillStyle='rgba(40,24,12,.93)';cx.fillRect(W/2-w/2,cy-h/2,w,h);
   cx.strokeStyle=COL.p[pl];cx.lineWidth=3;cx.strokeRect(W/2-w/2,cy-h/2,w,h);
   const btn=(b,label)=>{cx.fillStyle='rgba(255,255,255,.12)';cx.fillRect(b.x,b.y,b.w,b.h);cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=1.5;cx.strokeRect(b.x,b.y,b.w,b.h);txt(label,b.x+b.w/2,b.y+b.h/2,15,'#fff','center',700)};
-  if(!o.cpu){btn(langBtn(),T_.other);if(pl===0)btn(modeBtn(),ai?T_.vsC:T_.vsP)}
+  if(!o.cpu){btn(langBtn(),T_.other);if(pl===0)btn(modeBtn(),NET.on?NET.lbl(T_.other):ai?T_.vsC:T_.vsP)}
   const gap=h/(lines.length+1);lines.forEach((l,i)=>{const y=cy-h/2+gap*(i+1)+(i===0?8:0);
     if(l==='DIF'){const bw=(w-40)/3,bh=Math.min(gap*.9,42);difR=[];for(let j=0;j<3;j++){const bx=W/2-w/2+12+j*(bw+8),by=y-bh/2,on=aiLv===j;difR.push({x:bx,y:by,w:bw,h:bh});
       cx.fillStyle=on?COL.p[pl]:'rgba(255,255,255,.08)';cx.globalAlpha=on?.25:1;cx.fillRect(bx,by,bw,bh);cx.globalAlpha=1;cx.strokeStyle=on?COL.p[pl]:'rgba(255,255,255,.3)';cx.lineWidth=on?3:1.5;cx.strokeRect(bx,by,bw,bh);
@@ -199,23 +200,23 @@ function overlays(){
       [!can?'':ready[pl]?t.wait:t.again,22,ready[pl]?'rgba(255,255,255,.6)':COL.p[pl],800]);panel(pl,ls)})}
 }
 function draw(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle=COL.bg;cx.fillRect(0,0,SW,SH);
-  if(land){cx.translate(SW,0);cx.rotate(Math.PI/2)}cx.translate(ox,oy);cx.scale(k,k);
+  if(land){cx.translate(SW,0);cx.rotate(Math.PI/2)}cx.translate(ox,oy);cx.scale(k,k);if(NET.flip){cx.translate(W,H);cx.rotate(Math.PI)}
   cx.save();if(shake>0&&!calm)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawBG();drawBoard();drawParts();hud(0);hud(1);overlays();cx.restore()}
 
 // ── 输入 ──
-cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();const a=toArena(e),pl=a.y>H/2?0:1,f=loc(pl,a.x,a.y),fx=f.x,fy=f.y;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();const a=toArena(e),pl=NET.pl(e,a.y>H/2?0:1),f=loc(pl,a.x,a.y),fx=f.x,fy=f.y;
   const hitR=(r,x,y,m)=>x>=r.x-m&&x<=r.x+r.w+m&&y>=r.y-m&&y<=r.y+r.h+m;
   if(state==='play'||state==='count'){
     if(state==='play'&&!(ai&&pl===1)){
       if(hitR(qb(pl),fx,fy,7)){if(qa[pl]>0)end(1-pl,pl);else{qa[pl]=3;beep(300,.08,'square',.04)}return}
       if(hitR(ub(),fx,fy,7)){undo(pl);return}}
-    const m=CELL*.5;if(state!=='play'||(ai&&turn===1)||a.x<BX-m||a.x>BX+BW+m||a.y<BY-m||a.y>BY+BW+m)return;
+    const m=CELL*.5;if(state!=='play'||(ai&&turn===1)||(NET.on&&turn!==pl)||a.x<BX-m||a.x>BX+BW+m||a.y<BY-m||a.y>BY+BW+m)return;
     const c=Math.round((a.x-BX)/CELL-.5),r=Math.round((a.y-BY)/CELL-.5);if(r<0||r>=N||c<0||c>=N)return;
     if(bd[r][c]){ghost=null;return}
     if(ghost&&ghost.r===r&&ghost.c===c)place(r,c);else{ghost={r,c};beep(900,.03,'triangle',.03)}return}
   if(ai&&pl===1){const di=difR.findIndex(r=>hitR(r,a.x,a.y-aidy(),4));if(di>=0){aiLv=di;try{localStorage.setItem('gomoku-ailv',di)}catch(err){}beep(600+di*200,.06,'square',.04)}return}
-  if(pl===0&&hitR(modeBtn(),fx,fy,6)){ai=!ai;ready[1]=ai;if(!ai)ready[0]=false;try{localStorage.setItem('gomoku-ai',ai?'1':'0')}catch(err){}beep(500,.06,'square',.04);return}
+  if(pl===0&&hitR(modeBtn(),fx,fy,6)){if(NET.on){beep(500,.06,'square',.04);NET.close('');return}ai=!ai;ready[1]=ai;if(!ai)ready[0]=false;try{localStorage.setItem('gomoku-ai',ai?'1':'0')}catch(err){}beep(500,.06,'square',.04);return}
   if(hitR(langBtn(),fx,fy,8)){lang[pl]=lang[pl]==='zh'?'ja':'zh';try{localStorage.setItem('gomoku-lang'+pl,lang[pl])}catch(err){}beep(600,.05,'square',.04);return}
   if(state==='ready'||(state==='over'&&performance.now()-overAt>800)){if(!ready[pl]){ready[pl]=true;beep(pl?520:660,.08,'square',.05)}
     if(ai)ready[1]=true;
@@ -225,11 +226,12 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 let last=performance.now();
 const homeEl=document.getElementById('home');
-function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[0]==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[NET.me]==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(now-last)/1000);last=now;if(!NET.guest)update(dt);NET.frame();draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.GAME={L,setMode(m){ai=m==='cpu';ready=[false,ai];state='ready';reset();try{localStorage.setItem('gomoku-ai',ai?'1':'0')}catch(e){}}};
+NET.bind({id:'gomoku',canvas:cv,toArena,start(){ai=false;wins=[0,0];ready=[false,false];state='ready';reset()},audio,beep,myLang:()=>lang[0],setLang(v){lang[1]=v},snap:()=>({st:state,r:ready,c:count,bd,mv:moves,tu:turn,bp:blackPl,gm:game,w:wins,gh:ghost,wl:winLine,wn:winner,q:quit,ql:quitLine,ul:undoLeft,us:used,qa,to:toast,oa:performance.now()-overAt,pa:parts,sh:shake,lg:lang}),apply(d){state=d.st;ready=d.r;count=d.c;bd=d.bd;moves=d.mv;turn=d.tu;blackPl=d.bp;game=d.gm;wins=d.w;ghost=d.gh;winLine=d.wl;winner=d.wn;quit=d.q;quitLine=d.ql;undoLeft=d.ul;used=d.us;qa=d.qa;toast=d.to;overAt=d.oa;parts=d.pa;shake=d.sh;lang=d.lg}});
+window.GAME={L,setMode(m){ai=m==='cpu';ready=[false,ai];state='ready';reset();try{localStorage.setItem('gomoku-ai',ai?'1':'0')}catch(e){}if(m==='online')NET.open()},onMenu(){if(NET.on)NET.close('');NET.hide()}};
 }
 </script>
-<script src="../menu.js" data-title-zh="五子棋" data-title-ja="五目並べ" data-icon="⚫" data-modes="local,cpu"></script>
+<script src="../menu.js" data-title-zh="五子棋" data-title-ja="五目並べ" data-icon="⚫" data-modes="local,cpu,online"></script>
 </body>
 </html>
