@@ -2,8 +2,8 @@
 (function(){
 const me=document.currentScript,d=me.dataset,G=window.GAME||{};
 const modes=(d.modes||'local,cpu').split(',');
-const T={zh:{list:'游戏列表',other:'日本語',rules:'查看规则',local:'本地对战',localS:'一台 iPad，两人面对面',cpu:'人机对战',cpuS:'和电脑打，开始前选难度',online:'联机对战',onlineS:'两台设备，连同一个 Wi-Fi',close:'知道了',rulesT:'规则'},
-         ja:{list:'ゲーム一覧',other:'中文',rules:'ルールを見る',local:'2人で対戦',localS:'1台の iPad で向かい合って',cpu:'CPU と対戦',cpuS:'始める前に強さを選ぶ',online:'オンライン対戦',onlineS:'2台で、同じ Wi-Fi につなぐ',close:'OK',rulesT:'ルール'}};
+const T={zh:{list:'游戏列表',other:'日本語',rules:'查看规则',local:'本地对战',localS:'一台 iPad，两人面对面',cpu:'人机对战',cpuS:'和电脑打，开始前选难度',online:'联机对战',onlineS:'两台设备，连同一个 Wi-Fi',solo:'开始游戏',soloS:'一个人玩，看能走多远',close:'知道了',rulesT:'规则'},
+         ja:{list:'ゲーム一覧',other:'中文',rules:'ルールを見る',local:'2人で対戦',localS:'1台の iPad で向かい合って',cpu:'CPU と対戦',cpuS:'始める前に強さを選ぶ',online:'オンライン対戦',onlineS:'2台で、同じ Wi-Fi につなぐ',solo:'スタート',soloS:'ひとりで、どこまで行けるか',close:'OK',rulesT:'ルール'}};
 let lang;try{const v=localStorage.getItem('minigames-lang');lang=v==='ja'||v==='zh'?v:null}catch(e){}
 if(!lang)lang=/^ja/i.test(navigator.language||'')?'ja':'zh';
 const css=`#gm{position:fixed;inset:0;z-index:50;background:#161616;color:#f2f2f2;font:16px/1.5 "PingFang SC","Hiragino Sans",system-ui,-apple-system,sans-serif;overflow:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -31,7 +31,7 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 const el=document.createElement('div');el.id='gm';document.body.appendChild(el);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rules(){const l=(G.L&&G.L[lang])||{};return Object.keys(l).filter(k=>/^(how|rule\d*|hearts)$/.test(k)&&typeof l[k]==='string').map(k=>l[k])}
-const ICON={rules:'💡',local:'👥',cpu:'🤖',online:'🌐'};
+const ICON={rules:'💡',local:'👥',cpu:'🤖',online:'🌐',solo:'▶️'};
 function render(){const t=T[lang],title=lang==='ja'?d.titleJa:d.titleZh;document.documentElement.lang=lang;
   el.innerHTML=`<div class="top"><a class="pill" href="../">← ${esc(t.list)}</a><button class="pill" data-a="lang">${esc(t.other)}</button></div>
   <h1><span class="ic" aria-hidden="true">${esc(d.icon||'🎮')}</span>${esc(title)}</h1>
