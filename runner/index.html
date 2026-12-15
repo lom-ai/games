@@ -15,7 +15,7 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <canvas id="c"></canvas>
-<a id="home" href="../" style="position:fixed;left:12px;top:50%;transform:translateY(-50%);background:rgba(20,10,40,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font:700 14px system-ui,sans-serif;text-decoration:none;min-height:40px;display:flex;align-items:center">← 主页</a>
+<a id="home" href="../" style="position:fixed;left:12px;top:50%;transform:translateY(-50%);background:rgba(20,10,40,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font:700 14px system-ui,sans-serif;text-decoration:none;min-height:40px;display:flex;align-items:center">← 返回</a>
 <script>
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
@@ -29,7 +29,7 @@ const L={zh:{title:'田径选手',how:'角色自动往前跑，在自己这半�
  ja:{title:'ランナー対決',how:'自動で走る、自分側の画面でスワイプ操作',rule:'左右スワイプ = レーン移動　上スワイプかタップ = ジャンプ　下 = スライディング',rule2:'低いハードルはジャンプ、高いバーはスライディング、壁と車両はよける',rule3:'障害物は同じ、どんどん速くなる；ハート 3 つ、先になくした方の負け',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'負け',draw:'引き分け',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さを選ぶ',time:'タイム',hits:'ぶつかった',m:'m',ahead:'リード',behind:'ビハインド',dist:'距離',ouch:'いてっ！',quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手がコースに座り込んだ','相手：ハードルが多すぎる','戦わずして勝つ','勝利は突然に','相手：次が本番だから','相手は靴ひもを結び直しに行った']}};
 let lang=[0,1].map(i=>{try{const v=localStorage.getItem('runner-lang'+i);if(v==='zh'||v==='ja')return v}catch(e){}return /^ja/i.test(navigator.language||'')?'ja':'zh'});
 const S=pl=>L[lang[pl]];
-let ai=false,aiLv=1;try{ai=localStorage.getItem('runner-ai')==='1';const v=+localStorage.getItem('runner-ailv');if(v>=0&&v<3)aiLv=v}catch(e){}
+let ai=false,aiLv=1;try{ai=localStorage.getItem('runner-ai')==='1';const v=localStorage.getItem('runner-ailv');if(v==='0'||v==='1'||v==='2')aiLv=+v}catch(e){}
 // err: 起步时每排障碍判断失误的概率（越快越容易失误）；jit: 起跳时机误差（秒）
 const AIL=[{err:.06,jit:.1},{err:.025,jit:.05},{err:.008,jit:.025}];
 const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=Math.random();return(u-3)/1.2247};
@@ -241,9 +241,11 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 let last=performance.now();
 const homeEl=document.getElementById('home');
-function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[0]==='ja'?'← ホーム':'← 主页';const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[0]==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+window.GAME={L,setMode(m){ai=m==='cpu';ready=[false,ai];state='ready';try{localStorage.setItem('runner-ai',ai?'1':'0')}catch(e){}}};
 }
 </script>
+<script src="../menu.js" data-title-zh="田径选手" data-title-ja="ランナー対決" data-icon="🏃" data-modes="local,cpu"></script>
 </body>
 </html>
