@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>田径选手 ランナー対決</title>
-<meta name="claude:search" content="A two-player same-screen endless-runner race for a tablet laid flat between two players sitting face to face, in a neon tunnel style. Each player sees their own three-lane track running toward the middle of the screen; swipe left or right to change lanes, swipe up or tap to jump over low hurdles, swipe down to slide under high bars. Both tracks have the same obstacles and keep speeding up; each player has three hearts, and the first to lose them all loses. Chinese and Japanese per side, and a vs-computer mode with three levels. Similar to a subway-runner style party minigame.">
+<meta name="claude:search" content="A two-player same-screen endless-runner race for a tablet laid flat between two players sitting face to face, in a neon tunnel style. Each player sees their own three-lane track running toward the middle of the screen; swipe left or right to change lanes, swipe up or tap to jump over low hurdles, swipe down to slide under high bars. Both tracks have the same obstacles and keep speeding up; each player has three hearts, and the first to lose them all loses. Chinese and Japanese per side, and a vs-computer mode with three levels. Similar to a subway-runner style party minigame. Two tablets on the same Wi-Fi can also play each other online with a four-digit room code.">
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#0d0620;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -16,6 +16,7 @@ canvas{display:block;width:100%;height:100%}
 <body>
 <canvas id="c"></canvas>
 <a id="home" href="../" style="position:fixed;left:12px;top:50%;transform:translateY(-50%);background:rgba(20,10,40,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font:700 14px system-ui,sans-serif;text-decoration:none;min-height:40px;display:flex;align-items:center">← 返回</a>
+<script src="../net.js"></script>
 <script>
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
@@ -39,7 +40,7 @@ const W=600,H=1100,CX=W/2,HOR=600,GY=1000,Z0=3,LW=160,HU=160,ZFAR=48;
 let SW,SH,DPR,land,k,ox,oy;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);SW=innerWidth;SH=innerHeight;cv.width=SW*DPR;cv.height=SH*DPR;
   land=SW>SH;const ew=land?SH:SW,eh=land?SW:SH;k=Math.min(ew/W,eh/H);ox=(ew-W*k)/2;oy=(eh-H*k)/2}
-function toArena(e){const u=land?e.clientY:e.clientX,v=land?SW-e.clientX:e.clientY;return{x:(u-ox)/k,y:(v-oy)/k}}
+function toArena(e){if(e._a)return e._a;const u=land?e.clientY:e.clientX,v=land?SW-e.clientX:e.clientY,x=(u-ox)/k,y=(v-oy)/k;return NET.flip?{x:W-x,y:H-y}:{x,y}}
 addEventListener('resize',resize);resize();
 const loc=(pl,x,y)=>pl===0?{x,y}:{x:W-x,y:H-y};
 // 透视：z 是前方距离，x 是车道（-1/0/1），h 是高度
@@ -77,7 +78,7 @@ reset();
 
 let ac=null;
 function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
-function beep(f,d,type,vol){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function beep(f,d,type,vol){NET.b(f,d,type,vol);if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function pop(pl,t,col){pops.push({pl,t,col,life:1})}
 const jumpH=p=>p.jt>0?Math.sin(Math.PI*(1-p.jt/JUMP))*1.15:0;
 
@@ -196,7 +197,7 @@ function panel(pl,lines,o){o=o||{};const T_=o.L||S(pl),body=()=>{
   const {cy,w,h}=PG();cx.fillStyle='rgba(18,8,40,.93)';cx.fillRect(W/2-w/2,cy-h/2,w,h);
   cx.strokeStyle=COL.p[pl];cx.lineWidth=3;cx.strokeRect(W/2-w/2,cy-h/2,w,h);
   const btn=(b,label)=>{cx.fillStyle='rgba(255,255,255,.12)';cx.fillRect(b.x,b.y,b.w,b.h);cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=1.5;cx.strokeRect(b.x,b.y,b.w,b.h);txt(label,b.x+b.w/2,b.y+b.h/2,15,'#fff','center',700)};
-  if(!o.cpu){btn(langBtn(),T_.other);if(pl===0)btn(modeBtn(),ai?T_.vsC:T_.vsP)}
+  if(!o.cpu){btn(langBtn(),T_.other);if(pl===0)btn(modeBtn(),NET.on?NET.lbl(T_.other):ai?T_.vsC:T_.vsP)}
   const gap=h/(lines.length+1);lines.forEach((l,i)=>{const y=cy-h/2+gap*(i+1)+(i===0?8:0);
     if(l==='DIF'){const bw=(w-40)/3,bh=Math.min(gap*.9,42);difR=[];for(let j=0;j<3;j++){const bx=W/2-w/2+12+j*(bw+8),by=y-bh/2,on=aiLv===j;difR.push({x:bx,y:by,w:bw,h:bh});
       cx.fillStyle=on?COL.p[pl]:'rgba(255,255,255,.08)';cx.globalAlpha=on?.25:1;cx.fillRect(bx,by,bw,bh);cx.globalAlpha=1;cx.strokeStyle=on?COL.p[pl]:'rgba(255,255,255,.3)';cx.lineWidth=on?3:1.5;cx.strokeRect(bx,by,bw,bh);
@@ -214,19 +215,19 @@ function overlays(){
       [!can?'':ready[pl]?t.wait:t.again,22,ready[pl]?'rgba(255,255,255,.6)':COL.p[pl],800]])})}
 }
 function draw(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle=COL.bg;cx.fillRect(0,0,SW,SH);
-  if(land){cx.translate(SW,0);cx.rotate(Math.PI/2)}cx.translate(ox,oy);cx.scale(k,k);
+  if(land){cx.translate(SW,0);cx.rotate(Math.PI/2)}cx.translate(ox,oy);cx.scale(k,k);if(NET.flip){cx.translate(W,H);cx.rotate(Math.PI)}
   cx.save();if(shake>0&&!calm)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   world(0);world(1);cx.fillStyle='#000';cx.fillRect(-3000,H/2-2,W+6000,4);hud(0);hud(1);overlays();cx.restore()}
 
 // ── 输入：滑动 / 点击 ──
 const SWIPE=26;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();const a=toArena(e),pl=a.y>H/2?0:1,p=P[pl],f=loc(pl,a.x,a.y),fx=f.x,fy=f.y;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();const a=toArena(e),pl=NET.pl(e,a.y>H/2?0:1),p=P[pl],f=loc(pl,a.x,a.y),fx=f.x,fy=f.y;
   const hitR=(r,x,y,m)=>x>=r.x-m&&x<=r.x+r.w+m&&y>=r.y-m&&y<=r.y+r.h+m;
   if(ai&&pl===1&&state!=='ready'&&state!=='over')return;
   if(state==='play'||state==='count'){if(state==='play'&&hitR(qb(pl),fx,fy,7)){if(p.qa>0)end(pl);else{p.qa=3;beep(300,.08,'square',.04)}return}
     p.ptr={id:e.pointerId,x:fx,y:fy,t:performance.now(),done:false};return}
   if(ai&&pl===1){const di=difR.findIndex(r=>hitR(r,a.x,a.y-aidy(),4));if(di>=0){aiLv=di;try{localStorage.setItem('runner-ailv',di)}catch(err){}beep(600+di*200,.06,'square',.04)}return}
-  if(pl===0&&hitR(modeBtn(),fx,fy,6)){ai=!ai;ready[1]=ai;if(!ai)ready[0]=false;try{localStorage.setItem('runner-ai',ai?'1':'0')}catch(err){}beep(500,.06,'square',.04);return}
+  if(pl===0&&hitR(modeBtn(),fx,fy,6)){if(NET.on){beep(500,.06,'square',.04);NET.close('');return}ai=!ai;ready[1]=ai;if(!ai)ready[0]=false;try{localStorage.setItem('runner-ai',ai?'1':'0')}catch(err){}beep(500,.06,'square',.04);return}
   if(hitR(langBtn(),fx,fy,8)){lang[pl]=lang[pl]==='zh'?'ja':'zh';try{localStorage.setItem('runner-lang'+pl,lang[pl])}catch(err){}beep(600,.05,'square',.04);return}
   if(state==='ready'||(state==='over'&&performance.now()-overAt>800)){if(!ready[pl]){ready[pl]=true;beep(pl?520:660,.08,'square',.05)}
     if(ai)ready[1]=true;
@@ -241,11 +242,12 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 let last=performance.now();
 const homeEl=document.getElementById('home');
-function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[0]==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[NET.me]==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(now-last)/1000);last=now;if(!NET.guest)update(dt);NET.frame();draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.GAME={L,setMode(m){ai=m==='cpu';ready=[false,ai];state='ready';try{localStorage.setItem('runner-ai',ai?'1':'0')}catch(e){}}};
+NET.bind({id:'runner',canvas:cv,toArena,start(){ai=false;wins=[0,0];ready=[false,false];state='ready';reset()},audio,beep,myLang:()=>lang[0],setLang(v){lang[1]=v},snap:()=>({st:state,r:ready,c:count,w:wins,oa:performance.now()-overAt,q:quit,ql:quitLine,wn:winner,lg:lang,ck:clock,P,pa:parts,po:pops,sh:shake,RW:(()=>{const lo=Math.min(P[0].d,P[1].d)-4,hi=Math.max(P[0].d,P[1].d)+ZFAR+4;return ROWS.filter(r=>r.d+(r.len||0)>lo&&r.d<hi)})()}),apply(d){state=d.st;ready=d.r;count=d.c;wins=d.w;overAt=d.oa;quit=d.q;quitLine=d.ql;winner=d.wn;lang=d.lg;clock=d.ck;P=d.P;parts=d.pa;pops=d.po;shake=d.sh;ROWS=d.RW}});
+window.GAME={L,setMode(m){ai=m==='cpu';ready=[false,ai];state='ready';try{localStorage.setItem('runner-ai',ai?'1':'0')}catch(e){}if(m==='online')NET.open()},onMenu(){if(NET.on)NET.close('');NET.hide()}};
 }
 </script>
-<script src="../menu.js" data-title-zh="田径选手" data-title-ja="ランナー対決" data-icon="🏃" data-modes="local,cpu"></script>
+<script src="../menu.js" data-title-zh="田径选手" data-title-ja="ランナー対決" data-icon="🏃" data-modes="local,cpu,online"></script>
 </body>
 </html>
