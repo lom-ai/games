@@ -259,7 +259,7 @@ $n('nPad').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k
 $n('nJoin').onclick=()=>{const code=pin;if(!/^\d{4}$/.test(code)){nst('请输入 4 位数字 / 4桁の数字');return}
   loadPeer(()=>{killPeer();nst('连接中… / 接続中…');$n('nCode').textContent='';peer=new Peer();peer.on('error',peerErr);
     peer.on('open',()=>{const c=peer.connect(PREFIX+code,{reliable:true});c.on('open',()=>startNet('guest',c));setTimeout(()=>{if(!net)nst('连不上：确认两台在同一个 Wi-Fi / 同じ Wi-Fi か確認')},12000)})})};
-$n('nClose').onclick=()=>{netEl.hidden=true;if(!net)killPeer()};
+$n('nClose').onclick=()=>{netEl.hidden=true;if(!net){killPeer();if(window.MENU)MENU.show()}};
 function startNet(role,c){net={role,conn:c};myPl=role==='host'?0:1;flip=role==='guest';ai=false;netEl.hidden=true;prevSnap=null;
   wins=[0,0];ready=[false,false];state='ready';reset();P.forEach(p=>{p.ptr=null;p.aim=null});
   c.on('data',onNet);c.on('close',()=>netClose('对方断开了 / 相手が切断しました'));c.on('error',()=>{});
