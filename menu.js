@@ -49,4 +49,5 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
 const home=document.getElementById('home');
 if(home)home.addEventListener('click',e=>{e.preventDefault();try{G.onMenu&&G.onMenu()}catch(err){}render();el.hidden=false});
 render();
+window.MENU={show(){render();el.hidden=false}};
 })();

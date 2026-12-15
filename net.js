@@ -65,7 +65,7 @@ $('.pad').innerHTML=['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>'
 el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){const k=b.dataset.k;if(k==='⌫')pin=pin.slice(0,-1);else if(k==='C')pin='';else if(pin.length<4)pin+=k;pinShow();return}
   const n=b.dataset.n;try{cfg&&cfg.audio()}catch(err){}
-  if(n==='host')host();else if(n==='join')join();else if(n==='close')NET.hide()});
+  if(n==='host')host();else if(n==='join')join();else if(n==='close'){NET.hide();if(!NET.on&&window.MENU)MENU.show()}});
 function startNet(role,c){conn=c;NET.on=true;NET.guest=role==='guest';NET.flip=NET.guest;NET.me=NET.guest?1:0;el.hidden=true;lastRx=performance.now();down.clear();
   try{cfg.start()}catch(e){}
   c.on('data',onData);c.on('close',()=>{if(conn===c)NET.close('对方断开了 / 相手が切断しました')});c.on('error',()=>{});
