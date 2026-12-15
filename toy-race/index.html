@@ -15,7 +15,7 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <canvas id="c"></canvas>
-<a id="home" href="../" style="position:fixed;left:12px;top:50%;transform:translateY(-50%);background:rgba(40,16,10,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font:700 14px system-ui,sans-serif;text-decoration:none;min-height:40px;display:flex;align-items:center">← 主页</a>
+<a id="home" href="../" style="position:fixed;left:12px;top:50%;transform:translateY(-50%);background:rgba(40,16,10,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font:700 14px system-ui,sans-serif;text-decoration:none;min-height:40px;display:flex;align-items:center">← 返回</a>
 <script>
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
@@ -28,7 +28,7 @@ const L={zh:{title:'玩具赛车',how:'按住自己这半边屏幕加速，松�
  ja:{title:'おもちゃレース',how:'自分側の画面を押している間加速、離すと減速',rule:'カーブで速すぎるとコースアウト、少し待って復帰',rule2:'赤白の縁石 = カーブ、赤いほど急、早めに離そう',rule3:'先に 3 周した方の勝ち',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'負け',draw:'引き分け',lap:'周',best:'ベスト',last:'前の周',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さを選ぶ',crash:'コースアウト！',time:'タイム',crashes:'コースアウト',quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手の車が箱に帰った','相手：カーブが多すぎる','戦わずして勝つ','勝利は突然に','相手：次が本番だから','相手は免許を取りに行った']}};
 let lang=[0,1].map(i=>{try{const v=localStorage.getItem('toyrace-lang'+i);if(v==='zh'||v==='ja')return v}catch(e){}return /^ja/i.test(navigator.language||'')?'ja':'zh'});
 const S=pl=>L[lang[pl]];
-let ai=false,aiLv=1;try{ai=localStorage.getItem('toyrace-ai')==='1';const v=+localStorage.getItem('toyrace-ailv');if(v>=0&&v<3)aiLv=v}catch(e){}
+let ai=false,aiLv=1;try{ai=localStorage.getItem('toyrace-ai')==='1';const v=localStorage.getItem('toyrace-ailv');if(v==='0'||v==='1'||v==='2')aiLv=+v}catch(e){}
 // m: 电脑敢开到极限速度的几成
 const AIL=[{m:.66},{m:.84},{m:.96}];
 const FONT='"PingFang SC","Hiragino Sans",system-ui,-apple-system,sans-serif';
@@ -215,9 +215,11 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 let last=performance.now();
 const homeEl=document.getElementById('home');
-function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[0]==='ja'?'← ホーム':'← 主页';const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+function loop(now){homeEl.style.display=(state==='ready'||state==='over')?'flex':'none';homeEl.textContent=lang[0]==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+window.GAME={L,setMode(m){ai=m==='cpu';ready=[false,ai];state='ready';try{localStorage.setItem('toyrace-ai',ai?'1':'0')}catch(e){}}};
 }
 </script>
+<script src="../menu.js" data-title-zh="玩具赛车" data-title-ja="おもちゃレース" data-icon="🏎️" data-modes="local,cpu"></script>
 </body>
 </html>
