@@ -36,12 +36,13 @@
   <tr><td>信令服务器 / シグナリング</td><td id="sSig">-</td></tr>
   <tr><td>P2P 连接 / P2P接続</td><td id="sP2P">-</td></tr>
   <tr><td>路线类型 / 経路</td><td id="sRoute">-</td></tr>
-  <tr><td>延迟 RTT（平均/最大）</td><td id="sRtt">-</td></tr>
+  <tr><td>延迟 RTT（中位/90%）</td><td id="sRtt">-</td></tr>
   <tr><td>丢包（60Hz 压测）/ パケロス</td><td id="sLoss">-</td></tr>
 </table>
 
 <div class="row">
   <button id="btnStress" disabled>60Hz 压测 10 秒 / 負荷テスト</button>
+  <button id="btnRtt">重测延迟 / 遅延を再測定</button>
   <button id="btnCopy">复制日志 / ログをコピー</button>
 </div>
 <div id="log"></div>
@@ -74,11 +75,14 @@ function makePeer(id){
 }
 
 function setupConn(c){
+  // 只保留最新的一条连接，旧的关掉，避免旧连接继续发 ping 报错
+  if (conn && conn !== c) { try { conn.close(); } catch(e){} }
+  stopPing(); rtts = [];
   conn = c;
   setS('sP2P','建立中… / 確立中…','warn');
   const t0 = performance.now();
   const timeout = setTimeout(() => {
-    if (!conn.open) { setS('sP2P','超时 / タイムアウト','bad'); status('P2P 打不通：可能是 AP 隔离或 UDP 被屏蔽','bad'); log('P2P 15 秒未建立 → 可能需要 TURN 中继'); }
+    if (conn === c && !c.open) { setS('sP2P','超时 / タイムアウト','bad'); status('P2P 打不通：可能是 AP 隔离或 UDP 被屏蔽','bad'); log('P2P 15 秒未建立 → 可能需要 TURN 中继'); }
   }, 15000);
   c.on('open', () => {
     clearTimeout(timeout);
@@ -89,7 +93,7 @@ function setupConn(c){
     startPing(); checkRoute();
   });
   c.on('data', onData);
-  c.on('close', () => { status('连接断开 / 切断','bad'); setS('sP2P','断开','bad'); stopPing(); $('btnStress').disabled = true; });
+  c.on('close', () => { if (conn !== c) return; status('连接断开 / 切断','bad'); setS('sP2P','断开','bad'); stopPing(); $('btnStress').disabled = true; });
   c.on('error', e => log('conn error:', e));
 }
 
@@ -98,9 +102,9 @@ let stress = null, recvCount = 0;
 function onData(d){
   if (d.t === 'ping') conn.send({t:'pong', ts:d.ts});
   else if (d.t === 'pong') {
-    const r = performance.now() - d.ts; rtts.push(r); if (rtts.length > 50) rtts.shift();
-    const avg = rtts.reduce((a,b)=>a+b,0)/rtts.length, mx = Math.max(...rtts);
-    setS('sRtt', avg.toFixed(1)+' / '+mx.toFixed(1)+' ms', avg<30?'ok':avg<80?'warn':'bad');
+    const r = performance.now() - d.ts; rtts.push(r); if (rtts.length > 60) rtts.shift();
+    const s = [...rtts].sort((a,b)=>a-b), med = s[Math.floor(s.length/2)], p90 = s[Math.floor(s.length*.9)];
+    setS('sRtt', med.toFixed(1)+' / '+p90.toFixed(1)+' ms（'+rtts.length+'）', med<30?'ok':med<80?'warn':'bad');
   }
   else if (d.t === 'st') recvCount++;
   else if (d.t === 'stEnd') conn.send({t:'stRes', got: recvCount, sent: d.sent});
@@ -111,7 +115,7 @@ function onData(d){
   }
   else if (d.t === 'stStart') recvCount = 0;
 }
-function startPing(){ pingTimer = setInterval(() => conn.open && conn.send({t:'ping', ts: performance.now()}), 500); }
+function startPing(){ stopPing(); pingTimer = setInterval(() => { if (conn && conn.open && !stress && !document.hidden) conn.send({t:'ping', ts: performance.now()}); }, 500); }
 function stopPing(){ clearInterval(pingTimer); }
 
 $('btnStress').onclick = () => {
@@ -122,7 +126,7 @@ $('btnStress').onclick = () => {
   stress = setInterval(() => {
     if (performance.now() > end) {
       clearInterval(stress); stress = null;
-      setTimeout(() => { conn.send({t:'stEnd', sent}); $('btnStress').disabled = false; }, 500);
+      setTimeout(() => { conn.send({t:'stEnd', sent}); $('btnStress').disabled = false; rtts = []; }, 500);
       return;
     }
     // 模拟一帧游戏状态：4 个靶子 + 2 个炮台
@@ -163,6 +167,7 @@ $('btnJoin').onclick = () => {
   peer = makePeer();
   peer.on('open', () => { log('连接房间', code); setupConn(peer.connect(PREFIX + code, { reliable: false })); });
 };
+$('btnRtt').onclick = () => { rtts = []; setS('sRtt','测量中… / 測定中…','warn'); log('重新测量延迟（请保持页面在前台）'); };
 $('btnCopy').onclick = () => {
   const txt = ['sSig','sP2P','sRoute','sRtt','sLoss'].map(i=>i+': '+$(i).textContent).join('\n') + '\n\n' + logEl.textContent + '\nUA: ' + navigator.userAgent;
   navigator.clipboard?.writeText(txt).then(() => status('已复制 / コピー済み','ok'));
