@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>山羊爬山 ヤギの山登り</title>
 <meta name="claude:search" content="A single-player endless mountain climbing game for phones and tablets. Guide a goat diagonally up an endless mountain of grassy stone blocks: tap the left or right half to hop up-left or up-right, swipe down-left or down-right to hop back down. A hunger bar keeps draining, so eat grass tufts on the way. Gaps, waterfalls, falling rocks of two sizes and lightning clouds are deadly, cracked blocks crumble after you land, and springs launch you several levels up and make you silver for a moment. Your best height is saved. Chinese and Japanese.">
+<script src="../ui.js"></script>
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#2d5f80;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -250,12 +251,12 @@ function hud(){const t=T();
   if(state==='play'&&p.top<2&&!p.dead){cx.globalAlpha=.65;txt('↖',W*.25,H-140,64,'#fff','center',900,4);txt('↗',W*.75,H-140,64,'#fff','center',900,4);cx.globalAlpha=1}}
 const PG={x:W/2,cy:H*.6,w:520,h:420};
 const langBtn=()=>({x:PG.x+PG.w/2-98,y:PG.cy-PG.h/2+12,w:86,h:34});
-function panel(lines){const {x:X,cy,w,h}=PG;cx.fillStyle='rgba(12,28,40,.9)';rr(X-w/2,cy-h/2,w,h,18);cx.fill();cx.strokeStyle='#ffb020';cx.lineWidth=3;cx.stroke();
-  const b=langBtn();cx.fillStyle='rgba(255,255,255,.12)';rr(b.x,b.y,b.w,b.h,8);cx.fill();txt(T().other,b.x+b.w/2,b.y+b.h/2,15,'#fff','center',700);
+function panel(lines){const {x:X,cy,w,h}=PG;UI.panel(cx,X-w/2,cy-h/2,w,h,UI.C.yellow);
+  const b=langBtn();UI.btn(cx,b,T().other,{size:15});
   const gap=h/(lines.length+1);lines.forEach((l,i)=>{if(!l[0])return;txt(l[0],X,cy-h/2+gap*(i+1)+(i===0?12:0),Math.min(l[1],(w-30)/(l[0].length*1.02)),l[2]||'#fff','center',l[3]||800)})}
 function overlays(){const t=T();
-  if(state==='ready')panel([[t.title,42,'#ffb020',900],[t.how,16,'#fff',600],[t.rule,15,'rgba(255,255,255,.85)',500],[t.rule2,15,'rgba(255,255,255,.85)',500],[t.rule3,15,'rgba(255,255,255,.85)',500],[best?t.best+'  '+best*2+t.m:'',17,'#ffe066',800],[t.start,26,'#ffb020',900]]);
-  if(state==='over'){const can=performance.now()-overAt>800;panel([[t.why[why]||'',36,'#fff',900],[p.top*2+t.m,66,'#ffb020',900],[newBest?t.newBest:t.best+'  '+best*2+t.m,22,newBest?'#ffe066':'rgba(255,255,255,.8)',800],[can?t.again:'',24,'#ffb020',900]])}}
+  if(state==='ready')panel([[t.title,42,'#ffc933',900],[t.how,16,'#fff',600],[t.rule,15,'rgba(255,255,255,.85)',500],[t.rule2,15,'rgba(255,255,255,.85)',500],[t.rule3,15,'rgba(255,255,255,.85)',500],[best?t.best+'  '+best*2+t.m:'',17,'#ffe066',800],[t.start,26,'#ffc933',900]]);
+  if(state==='over'){const can=performance.now()-overAt>800;panel([[t.why[why]||'',36,'#fff',900],[p.top*2+t.m,66,'#ffc933',900],[newBest?t.newBest:t.best+'  '+best*2+t.m,22,newBest?'#ffe066':'rgba(255,255,255,.8)',800],[can?t.again:'',24,'#ffc933',900]])}}
 function draw(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#2a5878';cx.fillRect(0,0,SW,SH);cx.translate(ox,oy);cx.scale(k,k);
   cx.save();if(shake>0&&!calm)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);world();cx.restore();
   if(flash>0){cx.fillStyle='rgba(255,255,240,'+flash*.5+')';cx.fillRect(-3000,-3000,W+6000,H+6000)}
