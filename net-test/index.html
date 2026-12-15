@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>联机测试 / 通信テスト</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  body{margin:0;font-family:-apple-system,"PingFang SC","Hiragino Sans",sans-serif;background:#111;color:#eee;padding:16px;max-width:640px;margin:auto}
+  h1{font-size:20px;margin:4px 0 12px}
+  .row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+  button{font-size:18px;padding:12px 16px;border:0;border-radius:10px;background:#2d6cdf;color:#fff}
+  button:disabled{background:#444;color:#888}
+  input{font-size:22px;padding:10px;width:120px;border-radius:10px;border:0;text-align:center;letter-spacing:4px}
+  #code{font-size:40px;font-weight:bold;letter-spacing:8px;color:#ffd84d}
+  #status{font-size:18px;margin:10px 0;padding:10px;border-radius:10px;background:#222}
+  .ok{color:#5f5}.bad{color:#f66}.warn{color:#fc5}
+  #log{font:13px/1.5 ui-monospace,Menlo,monospace;background:#000;padding:10px;border-radius:10px;height:260px;overflow:auto;white-space:pre-wrap}
+  table{width:100%;border-collapse:collapse;margin:8px 0}td{padding:4px 6px;border-bottom:1px solid #333}td:first-child{color:#aaa;width:45%}
+</style>
+</head>
+<body>
+<h1>轨道对射 · 联机测试 / 通信テスト</h1>
+
+<div class="row">
+  <button id="btnHost">创建房间 / 部屋を作る</button>
+</div>
+<div class="row">
+  <input id="inCode" inputmode="numeric" maxlength="4" placeholder="0000">
+  <button id="btnJoin">加入 / 参加</button>
+</div>
+<div>房间号 / 部屋番号：<span id="code">----</span></div>
+<div id="status">等待操作… / 待機中…</div>
+
+<table>
+  <tr><td>信令服务器 / シグナリング</td><td id="sSig">-</td></tr>
+  <tr><td>P2P 连接 / P2P接続</td><td id="sP2P">-</td></tr>
+  <tr><td>路线类型 / 経路</td><td id="sRoute">-</td></tr>
+  <tr><td>延迟 RTT（平均/最大）</td><td id="sRtt">-</td></tr>
+  <tr><td>丢包（60Hz 压测）/ パケロス</td><td id="sLoss">-</td></tr>
+</table>
+
+<div class="row">
+  <button id="btnStress" disabled>60Hz 压测 10 秒 / 負荷テスト</button>
+  <button id="btnCopy">复制日志 / ログをコピー</button>
+</div>
+<div id="log"></div>
+
+<script>
+const PREFIX = 'lanedual-test-';
+const $ = id => document.getElementById(id);
+const logEl = $('log');
+function log(...a){ const t=new Date().toLocaleTimeString(); logEl.textContent += `[${t}] ${a.join(' ')}\n`; logEl.scrollTop = 1e9; }
+function setS(id, text, cls){ $(id).textContent = text; $(id).className = cls||''; }
+function status(t, cls){ $('status').textContent = t; $('status').className = cls||''; }
+
+let peer, conn, pingTimer, rtts = [];
+
+function makePeer(id){
+  setS('sSig','连接中… / 接続中…','warn');
+  const p = new Peer(id, { debug: 1 });
+  p.on('open', i => { setS('sSig','OK ('+i.replace(PREFIX,'')+')','ok'); log('信令已连接 signaling open:', i); });
+  p.on('error', e => {
+    log('错误 error:', e.type, e.message||'');
+    if (e.type === 'unavailable-id') { status('房间号被占用，再点一次创建 / 番号使用中','bad'); }
+    else if (e.type === 'peer-unavailable') { status('找不到房间 / 部屋が見つからない','bad'); }
+    else if (['network','server-error','socket-error','socket-closed'].includes(e.type)) {
+      setS('sSig','失败 / 失敗（可能被学校网络屏蔽）','bad');
+      status('连不上 PeerJS 服务器：学校网络可能屏蔽了 0.peerjs.com','bad');
+    }
+  });
+  p.on('disconnected', () => log('信令断开 signaling disconnected（P2P 可能仍在）'));
+  return p;
+}
+
+function setupConn(c){
+  conn = c;
+  setS('sP2P','建立中… / 確立中…','warn');
+  const t0 = performance.now();
+  const timeout = setTimeout(() => {
+    if (!conn.open) { setS('sP2P','超时 / タイムアウト','bad'); status('P2P 打不通：可能是 AP 隔离或 UDP 被屏蔽','bad'); log('P2P 15 秒未建立 → 可能需要 TURN 中继'); }
+  }, 15000);
+  c.on('open', () => {
+    clearTimeout(timeout);
+    setS('sP2P','OK（'+Math.round(performance.now()-t0)+' ms）','ok');
+    status('✅ 已连接！可以联机 / 接続成功','ok');
+    log('P2P 已打开 data channel open');
+    $('btnStress').disabled = false;
+    startPing(); checkRoute();
+  });
+  c.on('data', onData);
+  c.on('close', () => { status('连接断开 / 切断','bad'); setS('sP2P','断开','bad'); stopPing(); $('btnStress').disabled = true; });
+  c.on('error', e => log('conn error:', e));
+}
+
+// --- messages ---
+let stress = null, recvCount = 0;
+function onData(d){
+  if (d.t === 'ping') conn.send({t:'pong', ts:d.ts});
+  else if (d.t === 'pong') {
+    const r = performance.now() - d.ts; rtts.push(r); if (rtts.length > 50) rtts.shift();
+    const avg = rtts.reduce((a,b)=>a+b,0)/rtts.length, mx = Math.max(...rtts);
+    setS('sRtt', avg.toFixed(1)+' / '+mx.toFixed(1)+' ms', avg<30?'ok':avg<80?'warn':'bad');
+  }
+  else if (d.t === 'st') recvCount++;
+  else if (d.t === 'stEnd') conn.send({t:'stRes', got: recvCount, sent: d.sent});
+  else if (d.t === 'stRes') {
+    const loss = 100*(1 - d.got/d.sent);
+    setS('sLoss', `${d.got}/${d.sent}（${loss.toFixed(1)}%）`, loss<1?'ok':loss<5?'warn':'bad');
+    log('压测结果 stress:', d.got+'/'+d.sent);
+  }
+  else if (d.t === 'stStart') recvCount = 0;
+}
+function startPing(){ pingTimer = setInterval(() => conn.open && conn.send({t:'ping', ts: performance.now()}), 500); }
+function stopPing(){ clearInterval(pingTimer); }
+
+$('btnStress').onclick = () => {
+  if (stress) return;
+  $('btnStress').disabled = true; setS('sLoss','测试中…','warn');
+  conn.send({t:'stStart'});
+  let sent = 0; const end = performance.now() + 10000;
+  stress = setInterval(() => {
+    if (performance.now() > end) {
+      clearInterval(stress); stress = null;
+      setTimeout(() => { conn.send({t:'stEnd', sent}); $('btnStress').disabled = false; }, 500);
+      return;
+    }
+    // 模拟一帧游戏状态：4 个靶子 + 2 个炮台
+    conn.send({t:'st', n: sent++, tg:[[1,.5],[2,.3],[3,.7],[4,.1]], p:[.4,.6]});
+  }, 1000/60);
+};
+
+// --- route type via getStats ---
+async function checkRoute(){
+  try {
+    const pc = conn.peerConnection; const stats = await pc.getStats();
+    let pair; stats.forEach(s => { if (s.type==='transport' && s.selectedCandidatePairId) pair = stats.get(s.selectedCandidatePairId); });
+    if (!pair) stats.forEach(s => { if (s.type==='candidate-pair' && (s.selected || s.nominated) && s.state==='succeeded') pair = s; });
+    if (!pair) { setS('sRoute','未知'); return; }
+    const L = stats.get(pair.localCandidateId), R = stats.get(pair.remoteCandidateId);
+    const types = `${L.candidateType} ↔ ${R.candidateType}`;
+    const desc = { host:'局域网直连', srflx:'经公网 NAT 打洞', prflx:'局域网/打洞', relay:'TURN 中继' };
+    const lan = L.candidateType==='host' && R.candidateType==='host';
+    setS('sRoute', `${types}（${lan?'局域网直连 ✅':desc[L.candidateType]||''}）`, lan?'ok':L.candidateType==='relay'?'bad':'warn');
+    log('route:', types, L.protocol, L.address||'', '→', R.address||'');
+  } catch(e){ log('getStats 失败:', e.message); }
+}
+
+// --- buttons ---
+$('btnHost').onclick = () => {
+  if (peer) peer.destroy();
+  const code = String(Math.floor(1000 + Math.random()*9000));
+  $('code').textContent = code;
+  peer = makePeer(PREFIX + code);
+  peer.on('connection', c => { log('有人加入 incoming'); setupConn(c); });
+  status('把房间号告诉对方 / 番号を相手に伝えて');
+};
+$('btnJoin').onclick = () => {
+  const code = $('inCode').value.trim();
+  if (!/^\d{4}$/.test(code)) { status('请输入 4 位数字 / 4桁の数字','bad'); return; }
+  if (peer) peer.destroy();
+  $('code').textContent = code;
+  peer = makePeer();
+  peer.on('open', () => { log('连接房间', code); setupConn(peer.connect(PREFIX + code, { reliable: false })); });
+};
+$('btnCopy').onclick = () => {
+  const txt = ['sSig','sP2P','sRoute','sRtt','sLoss'].map(i=>i+': '+$(i).textContent).join('\n') + '\n\n' + logEl.textContent + '\nUA: ' + navigator.userAgent;
+  navigator.clipboard?.writeText(txt).then(() => status('已复制 / コピー済み','ok'));
+};
+log('页面已加载。UA:', navigator.userAgent.slice(0,80));
+</script>
+</body>
+</html>
