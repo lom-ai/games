@@ -22,20 +22,33 @@ canvas{display:block;width:100%;height:100%}
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 // ── 平衡参数 ──
-// 没有终点：越跑越快（V0 起步，每秒 +VACC，最高 VCAP），每人 HEARTS 颗心，先撞光的输
+// 没有终点：越跑越快，每人 HEARTS 颗心，先撞光的输
+// 速度先快后慢：VCAP −(VCAP − V0)·e^(−t/TAU)，开局很快加速，之后慢慢逼近上限
+// 速度接近上限后，跑过 HARD0 米开始，难排列（混合排、连续变道）越来越常见，HARD1 米时最多（占 HARDMAX）
 // STUN 撞到后减速多久，JUMP/SLIDE 动作持续时间，TRAIN 长车厢长度
-const HEARTS=3,V0=14,VACC=.3,VCAP=40,RECOVER=10,STUN=.9,JUMP=.55,SLIDE=.55,LANESPD=12,TRAIN=8;
+const HEARTS=3,V0=18,TAU=45,VCAP=38,HARD0=1200,HARD1=3000,HARDMAX=.35,RECOVER=10,STUN=.9,JUMP=.55,SLIDE=.55,LANESPD=12,TRAIN=8;
 // 三种模式，两边都准备好后随机抽一个：0 生存（上面的规则）1 竞速 2 金币
 // 竞速：没有血条，RACE 米终点，速度 RV0 起每秒 +RACC 最高 RCAP；撞到只减速
 // 金币：COINDUR 秒，速度 CV0 起每秒 +CACC 最高 CCAP；撞到掉 CLOSS 枚
 const RACE=800,RV0=16,RACC=.45,RCAP=32,COINDUR=45,CV0=15,CACC=.35,CCAP=30,CLOSS=3;
+// 迎面的车：每排有 CARP 的概率是一辆车。车在你离它 CARSPAWN 米时开始朝你开，速度是你的 CARK 倍；车长 CARLEN
+const CARP=.1,CARK=.9,CARSPAWN=40,CARLEN=3.5;
+const carMeet=r=>r.d-CARK*CARSPAWN/(1+CARK);   // 车和人相遇的位置
+const carPos=(r,pd)=>pd<r.d-CARSPAWN?r.d:r.d-CARK*(pd-(r.d-CARSPAWN));
+// 场景：每 ZONE 米换一个，BLEND 米内渐变
+const ZONE=500,BLEND=40;
+const TH=[{s0:'#05020f',s1:'#1d0b3d',fr:'#ff7ad9',fa:.6,fl:'#1a0f3a'},{s0:'#070b22',s1:'#1b2448',fr:'#ffcf6b',fa:.32,fl:'#22283a'},
+  {s0:'#8fc2ea',s1:'#e6f2fb',fr:'#ffffff',fa:.4,fl:'#c9d8e8'},{s0:'#ff7a45',s1:'#ffd27a',fr:'#7a3f22',fa:.32,fl:'#c08750'}];
+const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixC=(a,b,f)=>{const A=hx(a),B=hx(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')+')'};
+function themeAt(d){const i=Math.floor(d/ZONE),f=i===0?1:Math.min(1,(d-i*ZONE)/BLEND),a=TH[(i+TH.length-1)%TH.length],b=TH[i%TH.length];
+  return{s0:mixC(a.s0,b.s0,f),s1:mixC(a.s1,b.s1,f),fr:mixC(a.fr,b.fr,f),fa:a.fa+(b.fa-a.fa)*f,fl:mixC(a.fl,b.fl,f),w:TH.map((_,k)=>(k===i%TH.length?f:0)+(i>0&&k===(i+TH.length-1)%TH.length?1-f:0))}}
 let mode=0,solo=false,best=0,newBest=false;const SOLOHP=2;   // 单人无限：2 颗心
 try{best=+localStorage.getItem('runner-best')||0}catch(e){}
-const tvOf=t=>mode===1?Math.min(RCAP,RV0+RACC*t):mode===2?Math.min(CCAP,CV0+CACC*t):Math.min(VCAP,V0+VACC*t);
+const tvOf=t=>mode===1?Math.min(RCAP,RV0+RACC*t):mode===2?Math.min(CCAP,CV0+CACC*t):VCAP-(VCAP-V0)*Math.exp(-t/TAU);
 const COL={bg:'#0d0620',floor:'#1a0f3a',ob:'#ff7ad9',p:['#3a8eea','#3fe08a']};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const L={zh:{title:'田径选手',how:'角色自动往前跑，在自己这半边滑动操作',rule:'左右滑 = 换道　上滑或点一下 = 跳　下滑 = 滑铲',rule2:'矮栏要跳，高栏要滑铲，墙和车厢要换道躲开',rule3:'准备好后随机抽一种模式：生存 / 竞速 / 金币',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'输了',draw:'平局',total:'总比分',again:'点这里再来一局',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度',time:'用时',soloRule:'单人无限：2 颗心，越跑越快，看你能跑多远',best:'最高',newBest:'新纪录！',fell:'摔倒了',sec:'秒',modes:['生存赛','竞速赛','金币赛'],mdesc:['3 颗心，越跑越快，先撞光的输','没有血条，撞到会减速，先到 800 米终点的赢','45 秒内金币多的赢，撞到会掉 3 枚'],left:'离终点',coins:'金币',goal:'终点',vsS:'对手',hits:'撞到',m:'米',ahead:'领先',behind:'落后',dist:'跑了',ouch:'哎哟！',quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面坐在跑道上不跑了','对面表示：栏太多了','不战而屈人之兵','胜利来得太突然了','对面说：下一局才是认真的','对面去系鞋带了']},
- ja:{title:'ランナー対決',how:'自動で走る、自分側の画面でスワイプ操作',rule:'左右スワイプ = レーン移動　上スワイプかタップ = ジャンプ　下 = スライディング',rule2:'低いハードルはジャンプ、高いバーはスライディング、壁と車両はよける',rule3:'準備OKでモードをランダムに決定：サバイバル / レース / コイン',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'負け',draw:'引き分け',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さを選ぶ',time:'タイム',soloRule:'ひとりでエンドレス：ハート2つ、どこまで走れるか',best:'ベスト',newBest:'新記録！',fell:'転んだ…',sec:'秒',modes:['サバイバル','レース','コイン'],mdesc:['ハート3つ、どんどん速くなる、先になくした方の負け','ハートなし、ぶつかると減速、先に800mのゴールに着いた方の勝ち','45秒でコインが多い方の勝ち、ぶつかると3枚落とす'],left:'ゴールまで',coins:'コイン',goal:'GOAL',vsS:'相手',hits:'ぶつかった',m:'m',ahead:'リード',behind:'ビハインド',dist:'距離',ouch:'いてっ！',quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手がコースに座り込んだ','相手：ハードルが多すぎる','戦わずして勝つ','勝利は突然に','相手：次が本番だから','相手は靴ひもを結び直しに行った']}};
+const L={zh:{title:'田径选手',how:'角色自动往前跑，在自己这半边滑动操作',rule:'左右滑 = 换道　上滑或点一下 = 跳　下滑 = 滑铲',rule2:'矮栏要跳，高栏要滑铲，墙和车厢要换道躲开',rule3:'准备好后随机抽一种模式：生存 / 竞速 / 金币',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'输了',draw:'平局',total:'总比分',again:'点这里再来一局',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度',time:'用时',soloRule:'单人无限：2 颗心，越跑越快，看你能跑多远',best:'最高',newBest:'新纪录！',fell:'摔倒了',sec:'秒',modes:['生存赛','竞速赛','金币赛'],mdesc:['3 颗心，越跑越快，先撞光的输','没有血条，撞到会减速，先到 800 米终点的赢','45 秒内金币多的赢，撞到会掉 3 枚'],left:'离终点',coins:'金币',goal:'终点',vsS:'对手',hits:'撞到',m:'米',ahead:'领先',behind:'落后',dist:'跑了',ouch:'哎哟！',zones:['霓虹隧道','夜晚城市','雪原','黄昏沙漠'],quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面坐在跑道上不跑了','对面表示：栏太多了','不战而屈人之兵','胜利来得太突然了','对面说：下一局才是认真的','对面去系鞋带了']},
+ ja:{title:'ランナー対決',how:'自動で走る、自分側の画面でスワイプ操作',rule:'左右スワイプ = レーン移動　上スワイプかタップ = ジャンプ　下 = スライディング',rule2:'低いハードルはジャンプ、高いバーはスライディング、壁と車両はよける',rule3:'準備OKでモードをランダムに決定：サバイバル / レース / コイン',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'負け',draw:'引き分け',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さを選ぶ',time:'タイム',soloRule:'ひとりでエンドレス：ハート2つ、どこまで走れるか',best:'ベスト',newBest:'新記録！',fell:'転んだ…',sec:'秒',modes:['サバイバル','レース','コイン'],mdesc:['ハート3つ、どんどん速くなる、先になくした方の負け','ハートなし、ぶつかると減速、先に800mのゴールに着いた方の勝ち','45秒でコインが多い方の勝ち、ぶつかると3枚落とす'],left:'ゴールまで',coins:'コイン',goal:'GOAL',vsS:'相手',hits:'ぶつかった',m:'m',ahead:'リード',behind:'ビハインド',dist:'距離',ouch:'いてっ！',zones:['ネオントンネル','夜の街','雪原','夕焼けの砂漠'],quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手がコースに座り込んだ','相手：ハードルが多すぎる','戦わずして勝つ','勝利は突然に','相手：次が本番だから','相手は靴ひもを結び直しに行った']}};
 let lang=[0,1].map(i=>{try{const v=localStorage.getItem('runner-lang'+i);if(v==='zh'||v==='ja')return v}catch(e){}return /^ja/i.test(navigator.language||'')?'ja':'zh'});
 const S=pl=>L[lang[pl]];
 let ai=false,aiLv=1;try{ai=localStorage.getItem('runner-ai')==='1';const v=localStorage.getItem('runner-ailv');if(v==='0'||v==='1'||v==='2')aiLv=+v}catch(e){}
@@ -44,7 +57,9 @@ const AIL=[{err:.06,jit:.1},{err:.025,jit:.05},{err:.008,jit:.025}];
 const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=Math.random();return(u-3)/1.2247};
 const FONT='"PingFang SC","Hiragino Sans",system-ui,-apple-system,sans-serif';
 
-const W=600,H=1100,CX=W/2,HOR=600,GY=1000,Z0=3,LW=160,HU=160,ZFAR=48;
+const W=600,H=1100,CX=W/2,GY=1000,Z0=3,LW=160,ZFAR=48;
+let HOR=600,HU=160;   // 单人时整屏都是赛道：地平线抬高，障碍画高一点
+const view=()=>{HOR=solo?380:600;HU=solo?195:160};
 let SW,SH,DPR,land,k,ox,oy;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);SW=innerWidth;SH=innerHeight;cv.width=SW*DPR;cv.height=SH*DPR;
   land=SW>SH;const ew=land?SH:SW,eh=land?SW:SH;k=Math.min(ew/W,eh/H);ox=(ew-W*k)/2;oy=(eh-H*k)/2}
@@ -62,7 +77,10 @@ let COINS=[],cid=0;
 function genCourse(){ROWS=[];COINS=[];cid=0;genD=26}
 function genTo(target,v){const rnd=n=>Math.floor(Math.random()*n),act=()=>1+rnd(2),shuf=a=>a.sort(()=>Math.random()-.5);
   const push=c=>{const r={d:genD,c};if(c.includes(4))r.len=TRAIN;ROWS.push(r);return r};
-  while(genD<target&&!(mode===1&&genD>RACE-10)){const minGap=v*(JUMP+.14),r=Math.random(),n0=ROWS.length,d0=genD;let extra=0;
+  while(genD<target&&!(mode===1&&genD>RACE-10)){const minGap=v*(JUMP+.14),n0=ROWS.length,d0=genD;let r=Math.random();
+    if(mode===0&&Math.random()<HARDMAX*Math.max(0,Math.min(1,(genD-HARD0)/(HARD1-HARD0))))r=[.42,.84,.95][rnd(3)];   // 后段多出难排列
+    let extra=0;
+    if(genD>70&&Math.random()<CARP){const off=CARK*CARSPAWN/(1+CARK);ROWS.push({d:genD+off,c:[0,0,0],car:rnd(3)-1});genD+=off+Math.max(minGap,9+Math.random()*6);continue}   // 迎面的车
     if(r<.12)push([1,1,1]);
     else if(r<.22)push([2,2,2]);
     else if(r<.35){const c=[3,3,3];c[rnd(3)]=0;push(c)}
@@ -86,7 +104,7 @@ let difR=[],quit=-1,quitLine=0,winner=-1;
 const qb=pl=>{const w=P[pl].qa>0?230:96;return{x:W/2-w/2,y:H-42,w,h:34}};
 let state='ready',ready=[false,ai],count=0,wins=[0,0],overAt=0,clock=0;
 let P,parts=[],pops=[],shake=0;
-function reset(){genCourse();P=[0,1].map(()=>({d:0,v:V0,lane:0,x:0,jt:0,st:0,stun:0,inv:0,hp:solo?SOLOHP:HEARTS,out:false,hits:0,coins:0,fin:0,got:new Set(),aiC:0,qa:0,flash:0,ptr:null,aiRow:-1,aiBad:false,aiJ:0}));quit=-1;winner=-1;clock=0;genTo(120,tvOf(0))}
+function reset(){genCourse();P=[0,1].map(()=>({d:0,v:V0,lane:0,x:0,jt:0,st:0,stun:0,inv:0,hp:solo?SOLOHP:HEARTS,out:false,hits:0,coins:0,fin:0,got:new Set(),aiC:0,zone:0,aiCar:-1,aiCarBad:false,qa:0,flash:0,ptr:null,aiRow:-1,aiBad:false,aiJ:0}));quit=-1;winner=-1;clock=0;genTo(120,tvOf(0))}
 reset();
 
 let ac=null;
@@ -108,6 +126,9 @@ function end(q){state='over';overAt=performance.now();ready=[false,ai||solo];
 
 // 电脑：看下一排障碍，墙就换道，矮栏就跳，高栏就滑铲；按难度有失误和时机误差
 function aiStep(pl){const p=P[pl],Lv=AIL[aiLv];if(p.out)return;
+  {const car=ROWS.find(r=>r.car===p.lane&&carMeet(r)>p.d-.5&&carMeet(r)<p.d+p.v*1.1);
+    if(car){if(p.aiCar!==car.d){p.aiCar=car.d;p.aiCarBad=Math.random()<Lv.err*3}
+      if(!p.aiCarBad){for(const nl of [p.lane-1,p.lane+1])if(nl>=-1&&nl<=1&&!blocked(nl,p.d)&&!ROWS.some(r=>r.car===nl&&Math.abs(carMeet(r)-p.d)<p.v*1.1)){act(pl,nl<p.lane?'l':'r');return}}}}
   if(blocked(p.lane,p.d)){for(const nl of [p.lane-1,p.lane+1])if(nl>=-1&&nl<=1&&!blocked(nl,p.d)){act(pl,nl<p.lane?'l':'r');return}}
   // 正在车厢旁边：别换进有车厢的道
   const ri=ROWS.findIndex(r=>r.d>p.d);if(ri<0)return;const r=ROWS[ri],tti=(r.d-p.d)/Math.max(1,p.v);
@@ -144,6 +165,8 @@ function update(dt){
       const ok=cell===1?jumpH(p)>.4:cell===2?p.st>0:false;
       if(!ok){hit(pl);if(p.out)return}}
     if(p.inv<=0&&ROWS.some(r=>r.len&&r.c[Math.round(p.x)+1]===4&&p.d>=r.d&&p.d<=r.d+r.len))hit(pl);
+    if(p.inv<=0&&!p.out){const ln=Math.round(p.x);for(const r of ROWS){if(r.car===undefined||Math.abs(r.d-p.d)>60)continue;const m=carMeet(r);if(r.car===ln&&p.d>=m&&p.d<=m+CARLEN/(1+CARK)){hit(pl);break}}}
+    {const z=Math.floor(p.d/ZONE);if(z!==p.zone){p.zone=z;pop(pl,S(pl).zones[z%TH.length],'#fff');beep(880,.12,'triangle',.04)}}
     if(mode===2){const ln=Math.round(p.x),h=jumpH(p);for(const c of COINS){if(c.d<=d0||c.d>p.d)continue;
       if(c.lane===ln&&!p.got.has(c.id)&&(c.h>.6?h>.5:h<.9)){p.got.add(c.id);p.coins++;beep(pl?1320:1480,.05,'square',.03)}}}
     if(mode===1&&p.d>=RACE&&!p.fin)p.fin=clock;
@@ -158,15 +181,19 @@ function txt(s,x,y,size,col,align,weight){cx.font=(weight||800)+' '+size+'px '+F
 function asPlayer(pl,fn){cx.save();if(pl===1){cx.translate(W,H);cx.rotate(Math.PI)}fn();cx.restore()}
 function quad(x0,x1,y0,y1,xa,xb){cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y0);cx.lineTo(xb,y1);cx.lineTo(xa,y1);cx.closePath()}
 function world(pl){asPlayer(pl,()=>{const p=P[pl],col=COL.p[pl],now=performance.now()/1000;
-  cx.save();cx.beginPath();cx.rect(-3000,H/2+2,W+6000,3000);cx.clip();
-  const g=cx.createLinearGradient(0,H/2,0,H);g.addColorStop(0,'#05020f');g.addColorStop(1,'#1d0b3d');cx.fillStyle=g;cx.fillRect(-3000,H/2,W+6000,H);
+  const TOP=solo?-3000:H/2;
+  cx.save();cx.beginPath();cx.rect(-3000,TOP+2,W+6000,6000);cx.clip();
+  const th=themeAt(p.d),g=cx.createLinearGradient(0,solo?0:H/2,0,H);g.addColorStop(0,th.s0);g.addColorStop(1,th.s1);cx.fillStyle=g;cx.fillRect(-3000,TOP,W+6000,6000);
+  // 场景装饰：城市天际线 / 雪 / 夕阳
+  if(th.w[3]>0){cx.globalAlpha=th.w[3];cx.fillStyle='#fff3b0';cx.beginPath();cx.arc(CX+120,HOR,40,Math.PI,0);cx.fill();cx.globalAlpha=1}
+  if(th.w[1]>0){cx.globalAlpha=th.w[1];for(let i=0;i<14;i++){const bx=-60+i*52,bh=18+((i*37)%5)*7;cx.fillStyle='#0d1230';cx.fillRect(bx,HOR-bh,46,bh+2);cx.fillStyle='#ffcf6b';for(let wy=HOR-bh+5;wy<HOR-3;wy+=8)for(let wx=bx+5;wx<bx+42;wx+=10)if((wx*7+wy*3+i)%5<2)cx.fillRect(wx,wy,4,3)}cx.globalAlpha=1}
   // 隧道方框
   const step=6,off=p.d%step;
   for(let i=Math.floor(ZFAR/step);i>=0;i--){const z=i*step-off;if(z<-1)continue;const s=sc(z),a=Math.min(.6,s*1.1);
-    const xl=PX(-2.4,z),xr=PX(2.4,z),yb=PY(z,0),yt=PY(z,3.1);cx.strokeStyle=i%2?'#ff7ad9':col;cx.globalAlpha=a;cx.lineWidth=Math.max(1,6*s);cx.strokeRect(xl,yt,xr-xl,yb-yt)}
+    const xl=PX(-2.4,z),xr=PX(2.4,z),yb=PY(z,0),yt=PY(z,3.1);cx.strokeStyle=i%2?th.fr:col;cx.globalAlpha=a*th.fa/.6;cx.lineWidth=Math.max(1,6*s);cx.strokeRect(xl,yt,xr-xl,yb-yt)}
   cx.globalAlpha=1;
   // 地面
-  cx.fillStyle=COL.floor;quad(PX(-1.5,ZFAR),PX(1.5,ZFAR),PY(ZFAR),PY(-1.5),PX(-1.5,-1.5),PX(1.5,-1.5));cx.fill();
+  cx.fillStyle=th.fl;quad(PX(-1.5,ZFAR),PX(1.5,ZFAR),PY(ZFAR),PY(-1.5),PX(-1.5,-1.5),PX(1.5,-1.5));cx.fill();
   cx.strokeStyle=col;cx.globalAlpha=.55;cx.lineWidth=2;
   for(const x of [-1.5,-.5,.5,1.5]){cx.beginPath();cx.moveTo(PX(x,ZFAR),PY(ZFAR));cx.lineTo(PX(x,-1.5),PY(-1.5));cx.stroke()}
   const st2=3,o2=p.d%st2;for(let z=-o2;z<ZFAR;z+=st2){if(z<-1.5)continue;cx.globalAlpha=Math.min(.4,sc(z)*.6);cx.beginPath();cx.moveTo(PX(-1.5,z),PY(z));cx.lineTo(PX(1.5,z),PY(z));cx.stroke()}
@@ -202,7 +229,15 @@ function world(pl){asPlayer(pl,()=>{const p=P[pl],col=COL.p[pl],now=performance.
   const drawCoin=c=>{const z=c.d-p.d,s=sc(Math.max(z,-.3)),x=PX(c.lane,z),y=PY(z,c.h+.38),rr=26*s,w=Math.max(.15,Math.abs(Math.cos(now*5+c.id)));
     cx.globalAlpha=Math.min(1,s*2.4);cx.fillStyle='#b8860b';cx.beginPath();cx.ellipse(x,y,rr*w+2*s,rr+2*s,0,0,7);cx.fill();cx.fillStyle='#ffd23f';cx.beginPath();cx.ellipse(x,y,rr*w,rr,0,0,7);cx.fill();
     cx.fillStyle='rgba(255,255,255,.6)';cx.beginPath();cx.ellipse(x-rr*w*.25,y-rr*.3,rr*w*.25,rr*.3,0,0,7);cx.fill();cx.globalAlpha=1};
-  const front=[...vis.filter(r=>r.d-p.d>0||(r.len&&r.d+r.len-p.d>0)).map(r=>({k:r.d,f:()=>drawRow(r,1)})),...coinVis.map(c=>({k:c.d+.01,f:()=>drawCoin(c)}))];
+  const drawCar=(r,dc)=>{const z=dc-p.d,x=r.car,x0=x-.42,x1=x+.42,z0=Math.max(z,-2.4),hh=1.3;if(z+CARLEN<-2.4)return;cx.globalAlpha=Math.min(1,sc(Math.max(z,0))*2.2);
+    box(x0,x1,z0,z+CARLEN,0,hh,'#ffcf3f','#c99a1a','#ffe27a');
+    if(z>-2.4){const ya=PY(z,0),yb=PY(z,hh),xa=PX(x0,z),lw=PX(x1,z)-xa,s=sc(z);cx.fillStyle='rgba(20,20,40,.75)';cx.fillRect(xa+lw*.12,yb+(ya-yb)*.1,lw*.76,(ya-yb)*.35);
+      cx.fillStyle='#fff';[.22,.78].forEach(f=>{cx.beginPath();cx.arc(xa+lw*f,ya-(ya-yb)*.28,lw*.09,0,7);cx.fill()});
+      cx.fillStyle='rgba(255,255,220,.25)';cx.beginPath();cx.moveTo(xa,ya);cx.lineTo(xa+lw,ya);cx.lineTo(xa+lw*1.6,ya+60*s);cx.lineTo(xa-lw*.6,ya+60*s);cx.closePath();cx.fill();
+      cx.fillStyle='#1a0f3a';cx.fillRect(xa+lw*.35,yb-6*s,lw*.3,6*s)}
+    cx.globalAlpha=1};
+  const carVis=ROWS.filter(r=>r.car!==undefined).map(r=>({r,dc:carPos(r,p.d)})).filter(o=>o.dc-p.d<ZFAR&&o.dc+CARLEN-p.d>-2.4);
+  const front=[...vis.filter(r=>r.car===undefined&&(r.d-p.d>0||(r.len&&r.d+r.len-p.d>0))).map(r=>({k:r.d,f:()=>drawRow(r,1)})),...carVis.map(o=>({k:o.dc,f:()=>drawCar(o.r,o.dc)})),...coinVis.map(c=>({k:c.d+.01,f:()=>drawCoin(c)}))];
   front.sort((a,b)=>b.k-a.k).forEach(o=>o.f());
   // 角色
   const h=jumpH(p),sl=p.st>0,rx=PX(p.x,0),ry=PY(0,h),s=sc(0),bl=p.inv>0&&!calm&&Math.sin(now*40)>0;
@@ -215,17 +250,16 @@ function world(pl){asPlayer(pl,()=>{const p=P[pl],col=COL.p[pl],now=performance.
   cx.restore();cx.globalAlpha=1;
   // 已经越过的障碍：继续往镜头这边滑出去，慢慢淡掉
   vis.filter(r=>r.d-p.d<=0&&r.d-p.d>-1.1&&!r.len).forEach(r=>drawRow(r,Math.max(0,.75+(r.d-p.d)/1.4)));
-  if(p.out){cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(-3000,H/2,W+6000,H)}
-  if(p.flash>0){cx.fillStyle='rgba(255,80,80,'+p.flash*.25+')';cx.fillRect(-3000,H/2,W+6000,H)}
+  if(th.w[2]>0&&!calm){cx.globalAlpha=th.w[2]*.85;cx.fillStyle='#fff';for(let i=0;i<40;i++){const fx=((i*97+now*(20+i%5*8))%(W+40))-20,fy=(solo?0:H/2)+((i*53+now*(60+i%7*15))%(solo?H:H/2));cx.beginPath();cx.arc(fx,fy,1.5+i%3,0,7);cx.fill()}cx.globalAlpha=1}   // 雪
+  if(p.out){cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(-3000,TOP,W+6000,6000)}
+  if(p.flash>0){cx.fillStyle='rgba(255,80,80,'+p.flash*.25+')';cx.fillRect(-3000,TOP,W+6000,6000)}
   pops.forEach(q=>{if(q.pl!==pl)return;cx.globalAlpha=Math.min(1,q.life*1.5);txt(q.t,rx,GY-150-(1-q.life)*40,30,q.col,'center',900);cx.globalAlpha=1});
   cx.restore()})}
 function heart(x,y,s,col){cx.fillStyle=col;cx.beginPath();cx.moveTo(x,y+s*.35);cx.bezierCurveTo(x-s*.9,y-s*.2,x-s*.45,y-s*.85,x,y-s*.35);cx.bezierCurveTo(x+s*.45,y-s*.85,x+s*.9,y-s*.2,x,y+s*.35);cx.fill()}
 function hud(pl){asPlayer(pl,()=>{const p=P[pl],t=S(pl),col=COL.p[pl],by=H-62;
   const o=P[1-pl],oc=COL.p[1-pl];
   if(mode===0){for(let i=0;i<(solo?SOLOHP:HEARTS);i++)heart(26+i*32,by,24,i<p.hp?col:'rgba(255,255,255,.15)');
-    txt(Math.floor(p.d)+t.m,W-16,by-10,24,'#fff','right',900);
-    if(solo)txt(t.best+' '+Math.max(best,Math.floor(p.d))+t.m,W-16,by+16,14,p.d>best&&best>0?'#ffe066':'rgba(255,255,255,.6)','right',700);
-    else{const lead=Math.floor(p.d-o.d);txt(lead>=0?t.ahead+' '+lead+t.m:t.behind+' '+(-lead)+t.m,W-16,by+16,14,lead>=0?col:'rgba(255,255,255,.6)','right',700)}}
+    if(!solo){txt(Math.floor(p.d)+t.m,W-16,by-10,24,'#fff','right',900);const lead=Math.floor(p.d-o.d);txt(lead>=0?t.ahead+' '+lead+t.m:t.behind+' '+(-lead)+t.m,W-16,by+16,14,lead>=0?col:'rgba(255,255,255,.6)','right',700)}}
   else if(mode===1){// 进度条：两个人的位置
     const x0=20,x1=300,y=by;UI.chip(cx,x0-6,y-12,x1-x0+12,24,{alpha:.7});cx.fillStyle='#fff';for(let i=0;i<6;i++){cx.fillStyle=i%2?'#fff':'#111';cx.fillRect(x1-2,y-10+i*3.4,6,3.4)}
     const px=d=>x0+(x1-x0)*Math.min(1,d/RACE);cx.fillStyle=oc;cx.beginPath();cx.arc(px(o.d),y,7,0,7);cx.fill();cx.fillStyle=col;cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.beginPath();cx.arc(px(p.d),y,10,0,7);cx.fill();cx.stroke();
@@ -263,12 +297,10 @@ function overlays(){
 function draw(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle=COL.bg;cx.fillRect(0,0,SW,SH);
   if(land){cx.translate(SW,0);cx.rotate(Math.PI/2)}cx.translate(ox,oy);cx.scale(k,k);if(NET.flip){cx.translate(W,H);cx.rotate(Math.PI)}
   cx.save();if(shake>0&&!calm)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  world(0);if(solo)soloTop();else world(1);cx.fillStyle='#000';cx.fillRect(-3000,H/2-2,W+6000,4);hud(0);if(!solo)hud(1);overlays();cx.restore()}
-// 单人时上半屏：大字显示距离和最高纪录
-function soloTop(){const t=S(0),p=P[0],g=cx.createLinearGradient(0,0,0,H/2);g.addColorStop(0,'#1d0b3d');g.addColorStop(1,'#05020f');cx.fillStyle=g;cx.fillRect(-3000,-3000,W+6000,H/2+3000);
-  cx.strokeStyle='rgba(255,122,217,.25)';cx.lineWidth=2;for(let i=0;i<12;i++){const y=H/2-((performance.now()/20+i*46)%(H/2));cx.beginPath();cx.moveTo(-3000,y);cx.lineTo(W+3000,y);cx.stroke()}
-  txt(t.title,CX,120,30,COL.p[0],'center',900);txt(String(Math.floor(p.d)),CX,250,110,'#fff','center',900);txt(t.m,CX,330,22,'rgba(255,255,255,.7)','center',800);
-  txt(t.best+'  '+Math.max(best,state==='play'?Math.floor(p.d):0)+t.m,CX,410,22,p.d>best&&best>0&&state==='play'?'#ffe066':'#ffe066','center',800)}
+  view();world(0);if(!solo){world(1);cx.fillStyle='#000';cx.fillRect(-3000,H/2-2,W+6000,4)}hud(0);if(!solo)hud(1);else soloHud();overlays();cx.restore()}
+// 单人：屏幕上方显示距离和最高纪录（整屏都是赛道）
+function soloHud(){if(state!=='play'&&state!=='count')return;const t=S(0),p=P[0],d=Math.floor(p.d),out=(str,x,y,size,col)=>{cx.font='900 '+size+'px '+FONT;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=size/6;cx.strokeStyle='rgba(10,5,30,.75)';cx.strokeText(str,x,y);cx.fillStyle=col;cx.fillText(str,x,y)};
+  out(d+t.m,CX,70,56,'#fff');out(t.best+' '+Math.max(best,d)+t.m,CX,122,20,d>best&&best>0?'#ffe066':'rgba(255,240,180,.95)')}
 
 // ── 输入：滑动 / 点击 ──
 const SWIPE=26;
