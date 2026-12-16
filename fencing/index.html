@@ -22,14 +22,14 @@ canvas{display:block;width:100%;height:100%}
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 // ── 平衡参数（三种剑：标准 / 蓄力 / 双刀）──
-// 蓄力剑：防御成功攒能量（EN_PARRY / EN_BLOCK），满了下一刀击退 ×CHMUL
+// 蓄力剑：防御成功攒能量（EN_PARRY / EN_BLOCK），满了下一刀击退 ×CHMUL，而且破防：只有完美格挡能接住，普通防御吃 GBMUL 击退并硬直 GBREAK 秒
 // 双刀：命中攒能量（EN_HIT / EN_TWINBLOCK），满了下一刀变回转斩：不能完美格挡，击退 SPINKB
 const WIND=[.48,.42,.32],REC=[.26,.3,.13],KB=[.3,.24,.17],CHMAX=.7,CHMUL=2.6,SPINKB=.5,SPINWIND=.45,
-  EN_PARRY=.5,EN_BLOCK=.25,EN_HIT=.34,EN_TWINBLOCK=.15,STUN=.7,HITSTUN=.3,BLOCKMUL=.3,BOUNCE=.25;   // BLOCKMUL: 只按防御时吃到的击退比例；BOUNCE: 砍到防御上被弹开的额外硬直
+  EN_PARRY=.5,EN_BLOCK=.25,EN_HIT=.34,EN_TWINBLOCK=.15,STUN=.7,HITSTUN=.3,GBMUL=.7,GBREAK=.5,BLOCKMUL=.3,BOUNCE=.25;   // BLOCKMUL: 只按防御时吃到的击退比例；BOUNCE: 砍到防御上被弹开的额外硬直
 const COL={water:'#1b5d8c',water2:'#2a77ad',wood:'#b9824b',wood2:'#9a6a3a',wood3:'#d9a368',p:['#3a8eea','#e5483e']};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const L={zh:{title:'桥上击剑',how:'点 ╲ │ ╱ 往这个方向砍，被砍中会往后退',rule:'按住「防御」再点方向 = 架剑，方向对上就是完美格挡',rule2:'只按防御能挡住大部分；掉进水里就输，三局两胜',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'落水了…',round:'本场局数',total:'总比分',again:'点这里再来一场',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度和剑',tn:['标准剑','蓄力剑','双刀'],td:['均衡：一刀的击退最大','防御成功会攒能量，攒满后下一刀击退超过两倍','出刀快；命中攒能量，攒满后下一刀是回转斩'],spinT:'回转斩！',heavyT:'蓄力斩！',en:'能量',guard:'防御',rnd:n=>'第 '+n+' 局',perfect:'完美格挡！',parried:'被弹开了！',blocked:'挡住了',hit:'命中！',wrong:'方向挡错了',st:(p,h)=>'完美格挡 '+p+' · 命中 '+h,quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面扔下剑跳水了','对面说：水看起来很凉快','不战而屈人之兵','对面去练格挡了','对面发现剑是泡沫做的','胜利来得太突然了']},
- ja:{title:'橋の上のチャンバラ',how:'╲ │ ╱ をタップでその向きに斬る、斬られると後ろに下がる',rule:'ガードを押しながら向きをタップ = 構え、向きが合えばジャストガード',rule2:'ガードだけでもほとんど防げる、水に落ちたら負け、3本勝負',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'落ちた…',round:'今回のラウンド',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さと剣を選ぶ',tn:['ソード','チャージ','ツイン'],td:['バランス型：一撃の押す力が最大','ガード成功でエネルギーがたまり、満タンで次の一撃が2倍以上','出が速い、当てるとたまり、満タンで次は回転斬り'],spinT:'回転斬り！',heavyT:'チャージ斬り！',en:'エネルギー',guard:'ガード',rnd:n=>'第 '+n+' ラウンド',perfect:'ジャストガード！',parried:'はじかれた！',blocked:'ガード！',hit:'ヒット！',wrong:'ガードの向きが違う',st:(p,h)=>'ジャストガード '+p+' · ヒット '+h,quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手は剣を置いて飛び込んだ','相手：水が気持ちよさそう','戦わずして勝つ','相手はガードの練習に行った','相手：この剣、スポンジだ','勝利は突然に']}};
+const L={zh:{title:'桥上击剑',how:'点 ╲ │ ╱ 往这个方向砍，被砍中会往后退',rule:'按住「防御」再点方向 = 架剑，方向对上就是完美格挡',rule2:'只按防御能挡住大部分；掉进水里就输，三局两胜',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'落水了…',round:'本场局数',total:'总比分',again:'点这里再来一场',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度和剑',tn:['标准剑','蓄力剑','双刀'],td:['均衡：一刀的击退最大','防御成功攒能量，攒满后下一刀是破防的蓄力斩','出刀快；命中攒能量，攒满后下一刀是回转斩'],spinT:'回转斩！',heavyT:'蓄力斩！',broken:'被破防了！',en:'能量',guard:'防御',rnd:n=>'第 '+n+' 局',perfect:'完美格挡！',parried:'被弹开了！',blocked:'挡住了',hit:'命中！',wrong:'方向挡错了',st:(p,h)=>'完美格挡 '+p+' · 命中 '+h,quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面扔下剑跳水了','对面说：水看起来很凉快','不战而屈人之兵','对面去练格挡了','对面发现剑是泡沫做的','胜利来得太突然了']},
+ ja:{title:'橋の上のチャンバラ',how:'╲ │ ╱ をタップでその向きに斬る、斬られると後ろに下がる',rule:'ガードを押しながら向きをタップ = 構え、向きが合えばジャストガード',rule2:'ガードだけでもほとんど防げる、水に落ちたら負け、3本勝負',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'落ちた…',round:'今回のラウンド',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さと剣を選ぶ',tn:['ソード','チャージ','ツイン'],td:['バランス型：一撃の押す力が最大','ガード成功でたまり、満タンで次はガードを崩すチャージ斬り','出が速い、当てるとたまり、満タンで次は回転斬り'],spinT:'回転斬り！',heavyT:'チャージ斬り！',broken:'ガードブレイク！',en:'エネルギー',guard:'ガード',rnd:n=>'第 '+n+' ラウンド',perfect:'ジャストガード！',parried:'はじかれた！',blocked:'ガード！',hit:'ヒット！',wrong:'ガードの向きが違う',st:(p,h)=>'ジャストガード '+p+' · ヒット '+h,quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手は剣を置いて飛び込んだ','相手：水が気持ちよさそう','戦わずして勝つ','相手はガードの練習に行った','相手：この剣、スポンジだ','勝利は突然に']}};
 let lang=[0,1].map(i=>{try{const v=localStorage.getItem('fencing-lang'+i);if(v==='zh'||v==='ja')return v}catch(e){}return /^ja/i.test(navigator.language||'')?'ja':'zh'});
 const S=pl=>L[lang[pl]];
 let ai=false,aiLv=1;try{ai=localStorage.getItem('fencing-ai')==='1';const v=localStorage.getItem('fencing-ailv');if(v==='0'||v==='1'||v==='2')aiLv=+v}catch(e){}
@@ -92,6 +92,8 @@ function strike(a){const A=F[a],D=F[1-a],t=S(a);A.fx=1;A.sd=A.dir;
     burst(p.x,p.y+fwd(1-a)*40,'#fff7c0',22,320);rings.push({x:p.x,y:p.y+fwd(1-a)*40,r:10,life:1,col:'#fff'});shake=Math.max(shake,5);
     beep(1480,.08,'square',.05);beep(988,.18,'triangle',.05);return}
   A.st='rec';A.t=REC[A.ty];
+  if(heavy&&on){D.st='stun';D.t=GBREAK;D.bf=1;push(1-a,kb*GBMUL);pop(1-a,S(1-a).broken,'#ff9a8a');pop(a,t.heavyT,'#ffe066');
+    burst(p.x,p.y,'#ffe066',24,340);shake=Math.max(shake,10);beep(120,.25,'sawtooth',.05);return}
   if(on&&(D.gd<0||spin)){D.bf=1;if(!spin&&!heavy)A.t+=BOUNCE;if(A.ty===2&&!spin)A.en=Math.min(1,A.en+EN_TWINBLOCK);gain(EN_BLOCK);
     push(1-a,kb*(spin?.5:BLOCKMUL));pop(1-a,S(1-a).blocked,'#cfe8ff');burst(p.x,p.y+fwd(1-a)*30,'#cfe8ff',spin?16:8,spin?260:160);beep(spin?180:240,.09,'square',.04);return}
   if(on&&D.gd!==A.dir)pop(1-a,S(1-a).wrong,'#ff9a8a');
