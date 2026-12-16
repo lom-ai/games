@@ -22,11 +22,14 @@ canvas{display:block;width:100%;height:100%}
 {
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 // ── 平衡参数（三种剑：标准 / 蓄力 / 双刀）──
-const WIND=[.48,.35,.32],REC=[.26,.36,.13],KB=[.3,.26,.17],CHMAX=.7,CHMUL=1.4,STUN=.7,HITSTUN=.3,BLOCKMUL=.5;
+// 蓄力剑：防御成功攒能量（EN_PARRY / EN_BLOCK），满了下一刀击退 ×CHMUL
+// 双刀：命中攒能量（EN_HIT / EN_TWINBLOCK），满了下一刀变回转斩：不能完美格挡，击退 SPINKB
+const WIND=[.48,.42,.32],REC=[.26,.3,.13],KB=[.3,.24,.17],CHMAX=.7,CHMUL=2.6,SPINKB=.5,SPINWIND=.45,
+  EN_PARRY=.5,EN_BLOCK=.25,EN_HIT=.34,EN_TWINBLOCK=.15,STUN=.7,HITSTUN=.3,BLOCKMUL=.3,BOUNCE=.25;   // BLOCKMUL: 只按防御时吃到的击退比例；BOUNCE: 砍到防御上被弹开的额外硬直
 const COL={water:'#1b5d8c',water2:'#2a77ad',wood:'#b9824b',wood2:'#9a6a3a',wood3:'#d9a368',p:['#3a8eea','#e5483e']};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const L={zh:{title:'桥上击剑',how:'点 ╲ │ ╱ 往这个方向砍，被砍中会往后退',rule:'按住「防御」再点方向 = 架剑，方向对上就是完美格挡',rule2:'只按防御能挡一半；掉进水里就输，三局两胜',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'落水了…',round:'本场局数',total:'总比分',again:'点这里再来一场',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度和剑',tn:['标准剑','蓄力剑','双刀'],td:['均衡：出刀和击退都普通','按住方向蓄力，松开重击，击退最多翻倍','出刀快、收招快，但击退小'],guard:'防御',rnd:n=>'第 '+n+' 局',perfect:'完美格挡！',parried:'被弹开了！',blocked:'挡住一半',hit:'命中！',wrong:'方向挡错了',st:(p,h)=>'完美格挡 '+p+' · 命中 '+h,quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面扔下剑跳水了','对面说：水看起来很凉快','不战而屈人之兵','对面去练格挡了','对面发现剑是泡沫做的','胜利来得太突然了']},
- ja:{title:'橋の上のチャンバラ',how:'╲ │ ╱ をタップでその向きに斬る、斬られると後ろに下がる',rule:'ガードを押しながら向きをタップ = 構え、向きが合えばジャストガード',rule2:'ガードだけでも半分防げる、水に落ちたら負け、3本勝負',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'落ちた…',round:'今回のラウンド',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さと剣を選ぶ',tn:['ソード','チャージ','ツイン'],td:['バランス型：速さも押す力もふつう','長押しでためて離すと強打、押す力は最大2倍','出が速くスキも小さい、でも押す力は弱い'],guard:'ガード',rnd:n=>'第 '+n+' ラウンド',perfect:'ジャストガード！',parried:'はじかれた！',blocked:'半分ガード',hit:'ヒット！',wrong:'ガードの向きが違う',st:(p,h)=>'ジャストガード '+p+' · ヒット '+h,quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手は剣を置いて飛び込んだ','相手：水が気持ちよさそう','戦わずして勝つ','相手はガードの練習に行った','相手：この剣、スポンジだ','勝利は突然に']}};
+const L={zh:{title:'桥上击剑',how:'点 ╲ │ ╱ 往这个方向砍，被砍中会往后退',rule:'按住「防御」再点方向 = 架剑，方向对上就是完美格挡',rule2:'只按防御能挡住大部分；掉进水里就输，三局两胜',wait:'已准备，等待对方…',tap:'点这里准备',win:'胜利！',lose:'落水了…',round:'本场局数',total:'总比分',again:'点这里再来一场',other:'日本語',vsP:'对手：玩家',vsC:'对手：电脑',cpu:'电脑',dn:['简单','普通','困难'],cpuSet:'给电脑选难度和剑',tn:['标准剑','蓄力剑','双刀'],td:['均衡：一刀的击退最大','防御成功会攒能量，攒满后下一刀击退超过两倍','出刀快；命中攒能量，攒满后下一刀是回转斩'],spinT:'回转斩！',heavyT:'蓄力斩！',en:'能量',guard:'防御',rnd:n=>'第 '+n+' 局',perfect:'完美格挡！',parried:'被弹开了！',blocked:'挡住了',hit:'命中！',wrong:'方向挡错了',st:(p,h)=>'完美格挡 '+p+' · 命中 '+h,quit:'认输',sure:'确定要认输吗？再点一次',gaveUp:'你认输了',oppQuit:'对方认输了！',fun:['对面扔下剑跳水了','对面说：水看起来很凉快','不战而屈人之兵','对面去练格挡了','对面发现剑是泡沫做的','胜利来得太突然了']},
+ ja:{title:'橋の上のチャンバラ',how:'╲ │ ╱ をタップでその向きに斬る、斬られると後ろに下がる',rule:'ガードを押しながら向きをタップ = 構え、向きが合えばジャストガード',rule2:'ガードだけでもほとんど防げる、水に落ちたら負け、3本勝負',wait:'準備OK、相手を待っています…',tap:'タップして準備',win:'勝ち！',lose:'落ちた…',round:'今回のラウンド',total:'通算',again:'タップしてもう一回',other:'中文',vsP:'相手：人',vsC:'相手：CPU',cpu:'CPU',dn:['かんたん','ふつう','むずかしい'],cpuSet:'CPU の強さと剣を選ぶ',tn:['ソード','チャージ','ツイン'],td:['バランス型：一撃の押す力が最大','ガード成功でエネルギーがたまり、満タンで次の一撃が2倍以上','出が速い、当てるとたまり、満タンで次は回転斬り'],spinT:'回転斬り！',heavyT:'チャージ斬り！',en:'エネルギー',guard:'ガード',rnd:n=>'第 '+n+' ラウンド',perfect:'ジャストガード！',parried:'はじかれた！',blocked:'ガード！',hit:'ヒット！',wrong:'ガードの向きが違う',st:(p,h)=>'ジャストガード '+p+' · ヒット '+h,quit:'降参',sure:'本当に降参？もう一度タップ',gaveUp:'降参しました',oppQuit:'相手が降参しました！',fun:['相手は剣を置いて飛び込んだ','相手：水が気持ちよさそう','戦わずして勝つ','相手はガードの練習に行った','相手：この剣、スポンジだ','勝利は突然に']}};
 let lang=[0,1].map(i=>{try{const v=localStorage.getItem('fencing-lang'+i);if(v==='zh'||v==='ja')return v}catch(e){}return /^ja/i.test(navigator.language||'')?'ja':'zh'});
 const S=pl=>L[lang[pl]];
 let ai=false,aiLv=1;try{ai=localStorage.getItem('fencing-ai')==='1';const v=localStorage.getItem('fencing-ailv');if(v==='0'||v==='1'||v==='2')aiLv=+v}catch(e){}
@@ -58,7 +61,7 @@ let difR=[],selR=[[],[]],quit=-1,quitLine=0;
 let state='ready',ready=[false,ai],count=0,wins=[0,0],overAt=0,rw=[0,0],rn=1,c=0,cd=0,ft=0,faller=-1,splashed=false;
 let F,parts=[],pops=[],rings=[],shake=0,tt=0;
 const ptrs=new Map();
-function fighter(pl,old){return{st:'idle',t:0,dir:1,ch:0,g:false,gd:-1,hd:-1,buf:-1,fx:0,sd:1,pf:0,hf:0,bf:0,qa:0,ty:ttype[pl],parry:old?old.parry:0,hits:old?old.hits:0,ai:{plan:-1,at:0,next:1,seen:'',rel:0}}}
+function fighter(pl,old){return{st:'idle',t:0,dir:1,ch:0,g:false,gd:-1,hd:-1,buf:-1,fx:0,sd:1,pf:0,hf:0,bf:0,qa:0,ty:ttype[pl],en:0,spin:0,parry:old?old.parry:0,hits:old?old.hits:0,ai:{plan:-1,at:0,next:1,seen:'',rel:0}}}
 function newRound(){F=[0,1].map(pl=>fighter(pl,F&&F[pl]));c=0;cd=0;ft=0;faller=-1;splashed=false;ptrs.clear()}
 function reset(){F=null;newRound();rw=[0,0];rn=1;quit=-1}
 reset();
@@ -72,7 +75,7 @@ const fy=(pl,cc)=>pl===0?YC+GAP/2+cc*RR:YC-GAP/2+cc*RR;   // 场地坐标里的 
 const fwd=pl=>pl===0?-1:1;                                   // 朝对手的方向
 
 // ── 动作 ──
-function begin(pl,d){const f=F[pl];f.dir=d;f.buf=-1;if(f.ty===1){f.st='charge';f.ch=0;beep(300,.05,'triangle',.03)}else{f.st='wind';f.t=WIND[f.ty];beep(420+d*60,.05,'triangle',.035)}}
+function begin(pl,d){const f=F[pl];f.dir=d;f.buf=-1;f.st='wind';const sp=f.ty===2&&f.en>=1;f.t=sp?SPINWIND:WIND[f.ty];beep(sp?260:f.ty===1&&f.en>=1?300:420+d*60,sp?.2:.05,'triangle',.04)}
 function pressDir(pl,d){const f=F[pl];f.hd=d;
   if(f.g){f.gd=d;beep(700+d*80,.04,'square',.03);return}
   if(state!=='play')return;
@@ -81,17 +84,22 @@ function releaseDir(pl,d){const f=F[pl];if(f.hd===d)f.hd=-1;if(f.st==='charge'&&
 function pressGuard(pl){const f=F[pl];f.g=true;f.gd=f.hd;f.buf=-1;if(f.st==='wind'||f.st==='charge'){f.st='idle';f.ch=0}}   // 出刀中按防御 = 收刀（假动作）
 function releaseGuard(pl){const f=F[pl];f.g=false;f.gd=-1}
 function push(pl,amt){c+=pl===0?amt:-amt;if(c>=1){c=1;fall(0)}else if(c<=-1){c=-1;fall(1)}}
-function strike(a){const A=F[a],D=F[1-a];A.fx=1;A.sd=A.dir;const heavy=A.ty===1&&A.ch>.35;
-  const kb=A.ty===1?KB[1]*(1+CHMUL*Math.min(1,A.ch/CHMAX)):KB[A.ty];A.ch=0;
-  const on=D.g&&D.st==='idle',p=fp(1-a);
-  if(on&&D.gd===A.dir){A.st='stun';A.t=STUN*(heavy?1.35:1);D.pf=1;D.parry++;pop(1-a,S(1-a).perfect,'#ffe066');pop(a,S(a).parried,'#fff');
+function strike(a){const A=F[a],D=F[1-a],t=S(a);A.fx=1;A.sd=A.dir;
+  const spin=A.ty===2&&A.en>=1,heavy=A.ty===1&&A.en>=1;A.spin=spin?1:0;if(spin||heavy)A.en=0;
+  const kb=spin?SPINKB:heavy?KB[1]*CHMUL:KB[A.ty];
+  const on=D.g&&D.st==='idle',p=fp(1-a),gain=v=>{if(D.ty===1)D.en=Math.min(1,D.en+v)};
+  if(!spin&&on&&D.gd===A.dir){A.st='stun';A.t=STUN*(heavy?1.35:1);D.pf=1;D.parry++;gain(EN_PARRY);pop(1-a,S(1-a).perfect,'#ffe066');pop(a,S(a).parried,'#fff');
     burst(p.x,p.y+fwd(1-a)*40,'#fff7c0',22,320);rings.push({x:p.x,y:p.y+fwd(1-a)*40,r:10,life:1,col:'#fff'});shake=Math.max(shake,5);
     beep(1480,.08,'square',.05);beep(988,.18,'triangle',.05);return}
   A.st='rec';A.t=REC[A.ty];
-  if(on&&D.gd<0){D.bf=1;push(1-a,kb*BLOCKMUL);pop(1-a,S(1-a).blocked,'#cfe8ff');burst(p.x,p.y+fwd(1-a)*30,'#cfe8ff',8,160);beep(240,.09,'square',.04);return}
+  if(on&&(D.gd<0||spin)){D.bf=1;if(!spin&&!heavy)A.t+=BOUNCE;if(A.ty===2&&!spin)A.en=Math.min(1,A.en+EN_TWINBLOCK);gain(EN_BLOCK);
+    push(1-a,kb*(spin?.5:BLOCKMUL));pop(1-a,S(1-a).blocked,'#cfe8ff');burst(p.x,p.y+fwd(1-a)*30,'#cfe8ff',spin?16:8,spin?260:160);beep(spin?180:240,.09,'square',.04);return}
   if(on&&D.gd!==A.dir)pop(1-a,S(1-a).wrong,'#ff9a8a');
-  D.hf=1;if(D.st!=='stun'){D.st='rec';D.t=HITSTUN;D.ch=0}D.buf=-1;A.hits++;pop(a,S(a).hit,COL.p[a]);
-  burst(p.x,p.y,COL.p[a],heavy?26:14,heavy?360:240);shake=Math.max(shake,heavy?11:6);beep(heavy?110:170,heavy?.22:.12,'sawtooth',.05);push(1-a,kb)}
+  const armor=A.ty===2&&!spin&&(D.st==='wind'||D.st==='charge');   // 双刀太轻，打不断对方举刀
+  D.hf=1;if(D.st!=='stun'&&!armor){D.st='rec';D.t=HITSTUN;D.buf=-1}A.hits++;if(A.ty===2&&!spin)A.en=Math.min(1,A.en+EN_HIT);
+  pop(a,spin?t.spinT:heavy?t.heavyT:t.hit,spin||heavy?'#ffe066':COL.p[a]);const big=spin||heavy;
+  if(spin)rings.push({x:p.x,y:p.y,r:20,life:1,col:'#7ff0ff'});
+  burst(p.x,p.y,big?'#ffe066':COL.p[a],big?28:14,big?380:240);shake=Math.max(shake,big?12:6);beep(big?100:170,big?.25:.12,'sawtooth',.05);push(1-a,kb)}
 const fp=pl=>({x:CX,y:fy(pl,cd)});
 function fall(pl){if(state!=='play')return;state='fall';ft=0;faller=pl;F.forEach(f=>{f.st='idle';f.g=false});beep(330,.12,'square',.05);setTimeout(()=>beep(220,.25,'triangle',.05),120)}
 function roundEnd(){const w=1-faller;rw[w]++;if(rw[w]>=2){end(-1);return}rn++;newRound();state='count';count=2;beep(494,.1,'square',.05)}
@@ -163,20 +171,34 @@ function drawFighter(pl){asPlayer(pl,()=>{const f=F[pl],col=COL.p[pl],ar=pl===0?
   cx.strokeStyle='rgba(40,40,60,.35)';cx.lineWidth=1.5;for(let i=-8;i<=8;i+=4){cx.beginPath();cx.moveTo(i,-14);cx.lineTo(i,-6);cx.stroke()}
   cx.fillStyle=col;cx.beginPath();cx.arc(0,3,7,0,7);cx.fill();
   const sw=light(pl),twin=f.ty===2,thick=f.ty===1?13:9;
-  if(state==='play'&&(f.st==='wind'||f.st==='charge')){
+  // 能量圈（蓄力剑 = 黄，双刀 = 青）
+  if(f.ty>0&&(state==='play'||state==='count')){const ec=f.ty===1?'#ffe066':'#7ff0ff',full=f.en>=1;cx.lineCap='round';
+    cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=7;cx.beginPath();cx.arc(0,0,44,0,7);cx.stroke();
+    if(f.en>0){cx.strokeStyle=full&&Math.floor(tt*8)%2?'#fff':ec;cx.lineWidth=5;cx.beginPath();cx.arc(0,0,44,-Math.PI/2,-Math.PI/2+Math.min(1,f.en)*Math.PI*2);cx.stroke()}
+    if(full){cx.globalAlpha=al*(.25+.2*Math.sin(tt*10));cx.fillStyle=ec;cx.beginPath();cx.arc(0,0,44,0,7);cx.fill();cx.globalAlpha=al;txt('MAX',52,30,15,ec,'left',900)}}
+  if(state==='play'&&f.st==='wind'&&f.ty===2&&f.en>=1){// 回转斩前摇：一圈旋转的刀光，挡方向没用
+    const p=1-f.t/SPINWIND;cx.strokeStyle='#7ff0ff';cx.lineWidth=10;cx.lineCap='round';for(let i=0;i<2;i++){const a0=tt*14+i*Math.PI;cx.beginPath();cx.arc(0,0,70,a0,a0+1.6);cx.stroke()}
+    cx.globalAlpha=al*.25;cx.fillStyle='#7ff0ff';cx.beginPath();cx.arc(0,0,70,0,7);cx.fill();cx.globalAlpha=al;
+    cx.strokeStyle='#fff';cx.lineWidth=4;cx.beginPath();cx.arc(0,0,84,-Math.PI/2,-Math.PI/2+p*Math.PI*2);cx.stroke()}
+  else if(state==='play'&&(f.st==='wind'||f.st==='charge')){
     // 举剑：在身前画出这一刀的方向，对手要看这个来格挡
     const v=DV[f.dir],cy0=-78,pulse=.55+.45*Math.sin(tt*30),chg=f.st==='charge'?Math.min(1,f.ch/CHMAX):0;
     cx.strokeStyle=col;cx.globalAlpha=al*(.35+.3*pulse);cx.lineWidth=34+chg*18;cx.lineCap='round';cx.beginPath();cx.moveTo(-v[0]*72,cy0-v[1]*72);cx.lineTo(v[0]*72,cy0+v[1]*72);cx.stroke();cx.globalAlpha=al;
-    if(chg>0){cx.strokeStyle='#ffe066';cx.lineWidth=5;cx.beginPath();cx.arc(0,cy0,52,-Math.PI/2,-Math.PI/2+chg*Math.PI*2);cx.stroke()}
-    stance(0,cy0,f.dir,118,chg>=1?'#ffe066':sw,thick);if(twin)stance(0,cy0+18,f.dir,90,sw,7);
+    if(f.st==='charge'){// 蓄力圈：围着自己身体；蓄满后闪烁，外圈橙色倒计时 = 多久后自动砍出
+      const over=Math.max(0,f.ch-CHMAX)/.8,full=f.ch>=CHMAX;cx.lineCap='round';
+      cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=9;cx.beginPath();cx.arc(0,0,46,0,7);cx.stroke();
+      cx.strokeStyle=full?(Math.floor(tt*12)%2?'#fff':'#ffe066'):'#ffe066';cx.lineWidth=7;cx.beginPath();cx.arc(0,0,46,-Math.PI/2,-Math.PI/2+chg*Math.PI*2);cx.stroke();
+      if(full){cx.strokeStyle='#ff8a3d';cx.lineWidth=5;cx.beginPath();cx.arc(0,0,57,-Math.PI/2,-Math.PI/2+(1-over)*Math.PI*2);cx.stroke();txt('MAX',62,30,16,'#ffe066','left',900)}}
+    stance(0,cy0,f.dir,118,chg>=1||(f.ty===1&&f.en>=1)?'#ffe066':sw,thick);if(twin)stance(0,cy0+18,f.dir,90,sw,7);
     if(f.st==='wind'){const p=1-f.t/WIND[f.ty];cx.strokeStyle='#fff';cx.lineWidth=4;cx.globalAlpha=al*.8;cx.beginPath();cx.arc(0,cy0,40,-Math.PI/2,-Math.PI/2+p*Math.PI*2);cx.stroke();cx.globalAlpha=al}}
   else if(f.g&&f.st==='idle'&&(state==='play'||state==='count')){
     if(f.gd>=0){cx.fillStyle='#fff';cx.globalAlpha=al*.18;cx.beginPath();cx.arc(0,-44,58,0,7);cx.fill();cx.globalAlpha=al;stance(0,-44,f.gd,104,'#fff',thick);if(twin)stance(0,-30,f.gd,80,sw,7)}
     else{cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=8;cx.lineCap='round';cx.beginPath();cx.arc(0,0,48,-Math.PI*.8,-Math.PI*.2);cx.stroke();swordLine(-30,-30,30,-30,sw,thick)}}
   else{// 平时：剑尖朝前
-    swordLine(22,-6,30,-76,sw,thick);if(twin)swordLine(-22,-6,-30,-70,sw,7)}
+    swordLine(22,-6,30,-76,f.ty===1&&f.en>=1?'#ffe066':sw,thick);if(twin)swordLine(-22,-6,-30,-70,sw,7)}
   // 刚砍出去的刀光
-  if(f.fx>0){const v=DV[f.sd];cx.strokeStyle='#fff';cx.globalAlpha=al*f.fx;cx.lineWidth=10*f.fx+2;cx.lineCap='round';cx.beginPath();cx.moveTo(-v[0]*95,-GAP*.62-v[1]*95);cx.lineTo(v[0]*95,-GAP*.62+v[1]*95);cx.stroke();cx.globalAlpha=al}
+  if(f.fx>0&&f.spin){cx.strokeStyle='#7ff0ff';cx.globalAlpha=al*f.fx;cx.lineWidth=12*f.fx+2;cx.beginPath();cx.arc(0,0,60+(1-f.fx)*70,0,7);cx.stroke();cx.globalAlpha=al}
+  else if(f.fx>0){const v=DV[f.sd];cx.strokeStyle='#fff';cx.globalAlpha=al*f.fx;cx.lineWidth=10*f.fx+2;cx.lineCap='round';cx.beginPath();cx.moveTo(-v[0]*95,-GAP*.62-v[1]*95);cx.lineTo(v[0]*95,-GAP*.62+v[1]*95);cx.stroke();cx.globalAlpha=al}
   if(f.pf>0){cx.strokeStyle='#ffe066';cx.globalAlpha=al*f.pf;cx.lineWidth=6;cx.beginPath();cx.arc(0,-44,40+(1-f.pf)*50,0,7);cx.stroke();cx.globalAlpha=al}
   if(f.st==='stun'&&state==='play')for(let i=0;i<3;i++){const a=tt*6+i*2.1;txt('★',Math.cos(a)*24,-2+Math.sin(a)*12-30,16,'#ffe066','center',900)}
   cx.restore()})}
@@ -191,10 +213,11 @@ function controls(pl){if(state!=='play'&&state!=='count'&&state!=='fall')return;
     const face=gs?'#fff':g?'#2d4a6a':winding||charging?col:UI.C.btn,o2=cbtn(b.x,b.y,b.r,face,on);
     const v=DV[d];cx.strokeStyle=gs?UI.C.line:'#fff';cx.lineWidth=9;cx.lineCap='round';cx.beginPath();cx.moveTo(b.x-v[0]*24,b.y+o2-v[1]*24);cx.lineTo(b.x+v[0]*24,b.y+o2+v[1]*24);cx.stroke();
     if(g&&!gs)shield(b.x+b.r*.62,b.y+o2-b.r*.62,10,'#cfe8ff');
-    if(charging){cx.strokeStyle='#ffe066';cx.lineWidth=6;cx.beginPath();cx.arc(b.x,b.y+o2,b.r+7,-Math.PI/2,-Math.PI/2+Math.min(1,f.ch/CHMAX)*Math.PI*2);cx.stroke()}});
+    if(charging){const full=f.ch>=CHMAX,over=Math.max(0,f.ch-CHMAX)/.8;cx.lineCap='round';cx.strokeStyle=full?(Math.floor(tt*12)%2?'#fff':'#ffe066'):'#ffe066';cx.lineWidth=6;cx.beginPath();cx.arc(b.x,b.y+o2,b.r+7,-Math.PI/2,-Math.PI/2+Math.min(1,f.ch/CHMAX)*Math.PI*2);cx.stroke();
+      if(full){cx.strokeStyle='#ff8a3d';cx.lineWidth=5;cx.beginPath();cx.arc(b.x,b.y+o2,b.r+15,-Math.PI/2,-Math.PI/2+(1-over)*Math.PI*2);cx.stroke()}}});
   // 局数和剑
   for(let i=0;i<2;i++){cx.fillStyle=rw[pl]>i?col:'rgba(255,255,255,.15)';cx.strokeStyle=UI.C.line;cx.lineWidth=3;cx.beginPath();cx.arc(30+i*30,H-226,11,0,7);cx.fill();cx.stroke()}
-  txt(t.rnd(rn),W/2,H-226,16,'rgba(255,255,255,.8)','center',800);txt(t.tn[f.ty],W-18,H-226,16,'rgba(255,255,255,.8)','right',800);
+  txt(t.rnd(rn),W/2,H-226,16,'rgba(255,255,255,.8)','center',800);txt(t.tn[f.ty]+(f.ty&&f.en>=1?' · MAX':''),W-18,H-226,16,f.ty&&f.en>=1?(f.ty===1?'#ffe066':'#7ff0ff'):'rgba(255,255,255,.8)','right',800);
   if(state==='play'){const b=qb(pl),q=f.qa>0;UI.btn(cx,b,q?t.sure:t.quit,{hot:q,depth:3,size:13})}})}
 function cpuBadge(){if(!ai||(state!=='play'&&state!=='count'&&state!=='fall'))return;const t=S(0);   // 电脑那边没人坐，信息正着给玩家看
   for(let i=0;i<2;i++){cx.fillStyle=rw[1]>i?COL.p[1]:'rgba(255,255,255,.15)';cx.strokeStyle=UI.C.line;cx.lineWidth=3;cx.beginPath();cx.arc(30+i*30,40,11,0,7);cx.fill();cx.stroke()}
