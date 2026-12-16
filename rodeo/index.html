@@ -55,7 +55,7 @@ const AN=[{sp:1,st:520,pat:5.5,r:34,tame:3,cls:1,air:1,mad:'buck'},
   {sp:1.45,st:780,pat:2.8,r:30,tame:2.2,cls:2,air:1.15,mad:'dive',fly:1},
   {sp:1.2,st:620,pat:4.4,r:34,tame:3,cls:2.5,air:1,mad:'pounce'}];
 AN.forEach(a=>a.r*=ZS);
-const AIR=1,THROW=.8,CATCH=34;
+const AIR=1,THROW=.8,CATCH=50,AIRSLOW=.6;   // CATCH: 套圈判定大小；AIRSLOW: 空中慢动作的速度
 let state='ready',overAt=0,newBest=false,parts=[],shake=0,now=0,camD=0,pl,wilds,obs,genD,spawnT,rode,msg,st,MS,iconR=[];
 const MPOOL=[['dist',[300,600,900]],['kinds',[3,4]],['tame',[2,4]],['tz',[1]],['swap',[8,15]],['bush',[8,15]],['ele',[1]],['vul',[1]],['gir',[1]]];
 function pickMissions(){return MPOOL.slice().sort(()=>Math.random()-.5).slice(0,3).map(([id,ns])=>({id,n:ns[Math.floor(Math.random()*ns.length)],done:false}))}
@@ -82,7 +82,7 @@ function toA(e){return{x:(e.clientX-ox)/k,y:(e.clientY-oy)/k}}
 function jump(thrown){const r=pl.ride,A=AN[r.t];wilds.push(Object.assign(mkWild(r.t,r.x,r.d),{stun:thrown?1:0,vm:.7,pat:Math.max(0,r.pat),wild:r.wild,tm:r.tm,tamed:r.tamed,ph:r.ph}));
   pl.v=A.sp*bs()*(r.wild?1.12:1)*(thrown?1.1:1.5);pl.vx=thrown?rnd(-260,260):r.vx*.6;pl.ride=null;pl.air=0;pl.airMax=thrown?THROW:AIR*A.air;pl.drop=false;
   if(thrown){beep(220,.25,'sawtooth',.05,90);noise(.2,.05)}else beep(500,.12,'triangle',.05,900)}
-function under(){let hit=null,bd=1e9;wilds.forEach(a=>{const dd=Math.hypot(a.x-pl.x,a.d-pl.d);if(dd<AN[a.t].r*.55+CATCH&&dd<bd){bd=dd;hit=a}});return hit}
+function under(){let hit=null,bd=1e9;wilds.forEach(a=>{const dd=Math.hypot((a.x-pl.x)/1.25,a.d-pl.d);if(dd<AN[a.t].r*.55+CATCH&&dd<bd){bd=dd;hit=a}});return hit}
 function mount(a){wilds.splice(wilds.indexOf(a),1);pl.ride=rideOf(a.t,a.x,a.d,a);rode++;st.kinds.add(a.t);
   if(a.pat<=0){pl.ride.pat=0;pl.ride.buck=a.t===0?.6:.01}
   ax=pl.ride.x;burst(a.x,a.d,'#e8d6a0',14,160,.8);beep(660,.08,'square',.05);setTimeout(()=>beep(990,.1,'square',.05),80);msg={t:T().names[a.t],life:1}}
@@ -309,7 +309,8 @@ function draw(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#b49a58';cx.fillR
 
 let last=performance.now();
 const homeEl=document.getElementById('home');
-function loop(t){homeEl.style.display=state==='play'?'none':'flex';homeEl.textContent=lang==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
+let ts=1;   // 时间流速（空中变慢）
+function loop(t){homeEl.style.display=state==='play'?'none':'flex';homeEl.textContent=lang==='ja'?'← 戻る':'← 返回';const dt=Math.min(.05,(t-last)/1000);last=t;ts+=((state==='play'&&pl&&!pl.ride&&!pl.dead&&!pl.drop?AIRSLOW:1)-ts)*Math.min(1,dt*12);update(dt*ts);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
