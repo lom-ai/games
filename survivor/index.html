@@ -31,7 +31,7 @@ const waveDur=n=>isBoss(n)?999:n<=WAVES?Math.min(45,20+3*n):45;
 // 等效波数：前期 10 波≈原来 14 波的内容（前几波慢、后几波快），之后每层 +1.2，敌人成长、刷怪、稀有度、物价都按等效波数算
 const ew=n=>n<=WAVES?n*(1+n*.04):14+(n-WAVES)*1.2;
 // 难度倍率：前期为 1；11 层起按 DG 分段成长
-const DG={k:25,b:30,bd:2.5,hp:1.26,hp2:1.12,dmg:1.10,hp40:1.03,dmg40:1.02};   // 11 层起血量 ×30；11–25 层每层 ×1.26，之后 ×1.12，40 层后再 ×1.03
+const DG={k:25,b:15,bd:1.8,hp:1.26,hp2:1.12,dmg:1.10,hp40:1.03,dmg40:1.02};   // 11 层起血量 ×30；11–25 层每层 ×1.26，之后 ×1.12，40 层后再 ×1.03
 const diffHp=w=>w<=WAVES?1:DG.b*Math.pow(DG.hp,Math.min(w,DG.k)-WAVES-1)*Math.pow(DG.hp2,Math.max(0,w-DG.k))*(w>FINAL?Math.pow(DG.hp40,w-FINAL):1),diffDmg=w=>w<=WAVES?1:DG.bd*Math.pow(DG.dmg,w-WAVES-1)*(w>FINAL?Math.pow(DG.dmg40,w-FINAL):1),inflate=n=>1;   // 价格固定，不随层数上涨
 const xpNeed=lv=>Math.round((lv+3)*(lv+3)*(1+lv/25));   // 等级越高越难升
 const RAR=['#e8e8e8','#5ab7ff','#b77bff','#ff5a6e','#ffc933','#ff7ad9'];   // 稀有度：普通 稀有 史诗 传说 神话(21+) 混沌(31+，彩虹闪)
@@ -39,14 +39,15 @@ const RAR=['#e8e8e8','#5ab7ff','#b77bff','#ff5a6e','#ffc933','#ff7ad9'];   // �
 // 神话：11 层起；混沌：26 层起
 function rollRar(luck){const w=ew(wave),l=1+Math.max(0,luck)/100,p5=wave>25?Math.min(.12,.02+(wave-26)*.006)*l:0,p4=wave>WAVES?Math.min(.3,.04+(wave-WAVES-1)*.012)*l:0,p3=Math.min(.35,Math.max(0,(w-8)*.008)*l),p2=Math.min(.45,Math.max(0,(w-3)*.025)*l),p1=Math.min(.6,(.1+w*.03)*l),r=Math.random();
   return r<p5?5:r<p5+p4?4:r<p5+p4+p3?3:r<p5+p4+p3+p2?2:r<p5+p4+p3+p2+p1?1:0}
-const BASE={maxhp:10,regen:0,steal:0,dmg:0,melee:0,ranged:0,atk:0,crit:0,range:0,armor:0,dodge:0,speed:0,luck:0,harvest:0,pickup:0};
+const BASE={maxhp:10,regen:0,steal:0,dmg:0,melee:0,ranged:0,atk:0,crit:0,range:0,armor:0,dodge:0,speed:0,luck:0,harvest:0,pickup:0,kb:0,hpP:0,meleeP:0,rangedP:0,rangeP:0,matP:0};
+const XSTAT={hpP:1,meleeP:1,rangedP:1,rangeP:1,matP:1};
 // ── 角色 ──
 const CHARS=[
-  {id:'plain',zh:'白饭团',ja:'しお',fill:'#fffaf0',mod:{maxhp:5,speed:5,harvest:8},dz:'生命 +5、移速 +5%、收获 +8',dj:'HP+5・移動+5%・収穫+8',start:['knife','stick','pistol','wand']},
-  {id:'ume',zh:'梅子饭团',ja:'うめ',fill:'#e0405a',mod:{melee:3,atk:10},dz:'近战伤害 +3、攻速 +10%（不能用远程）',dj:'近接ダメージ+3・攻速+10%（遠距離不可）',start:['knife','stick','fist']},
-  {id:'tuna',zh:'金枪鱼饭团',ja:'ツナ',fill:'#f2c94c',mod:{ranged:2,range:40,maxhp:-3},dz:'远程伤害 +2、射程 +40、生命 -3（不能用近战）',dj:'遠距離ダメージ+2・射程+40・HP-3（近接不可）',start:['pistol','smg','wand']},
-  {id:'salmon',zh:'鲑鱼饭团',ja:'さけ',fill:'#ff9a6b',mod:{luck:50,crit:5,maxhp:-2},dz:'幸运 +50、暴击 +5%，生命 -2',dj:'運+50・クリ+5%・HP-2',start:['knife','pistol','wand','shotgun']},
-  {id:'kelp',zh:'海带饭团',ja:'こんぶ',fill:'#3f7d4f',mod:{harvest:25,regen:3,dmg:-10},dz:'收获 +25、回血 +3，伤害 -10%',dj:'収穫+25・回復+3・ダメージ-10%',start:['stick','pistol','smg']}];
+  {id:'plain',zh:'白饭团',ja:'しお',fill:'#fffaf0',mod:{hpP:15,speed:5,matP:10},dz:'生命 +15%、移速 +5%、材料 +10%',dj:'HP+15%・移動+5%・素材+10%',start:['knife','stick','pistol','wand']},
+  {id:'ume',zh:'梅子饭团',ja:'うめ',fill:'#e0405a',mod:{meleeP:20,atk:10},dz:'近战伤害 +20%、攻速 +10%（不能用远程）',dj:'近接ダメージ+20%・攻速+10%（遠距離不可）',start:['knife','stick','fist']},
+  {id:'tuna',zh:'金枪鱼饭团',ja:'ツナ',fill:'#f2c94c',mod:{rangedP:20,rangeP:15,hpP:-10},dz:'远程伤害 +20%、射程 +15%、生命 -10%（不能用近战）',dj:'遠距離ダメージ+20%・射程+15%・HP-10%（近接不可）',start:['pistol','smg','wand']},
+  {id:'salmon',zh:'鲑鱼饭团',ja:'さけ',fill:'#ff9a6b',mod:{luck:50,crit:5,hpP:-10},dz:'幸运 +50、暴击 +5%，生命 -10%',dj:'運+50・クリ+5%・HP-10%',start:['knife','pistol','wand','shotgun']},
+  {id:'kelp',zh:'海带饭团',ja:'こんぶ',fill:'#3f7d4f',mod:{matP:25,hpP:10,dmg:-10},dz:'材料 +25%、生命 +10%，伤害 -10%',dj:'素材+25%・HP+10%・ダメージ-10%',start:['stick','pistol','smg']}];
 // ── 武器：阶级 1-4（前期上限），5-12 按 Apex 段位：菜鸟 青铜 白银 黄金 白金 钻石 大师 猎杀者 ──
 const TDMG=[1,1.8,3,5,7,10,14,20,28,40,55,75],TCD=[1,.9,.8,.68,.63,.58,.54,.5,.47,.44,.41,.38],TPRICE=[1,1.9,3.3,5.2,6.5,8,10,12.5,15,18,22,27];
 const TCOL=['#e8e8e8','#5ab7ff','#b77bff','#ff5a6e','#b8a58a','#d98a4e','#d8e2ec','#ffcf3f','#4fe0cf','#7fc4ff','#c98bff','#ff2e43'];
@@ -123,7 +124,11 @@ const ITEMS=[
   {id:'wings',r:3,zh:'天使之翼',ja:'天使の翼',ic:'🪽',mod:{speed:12,dodge:8,armor:-2}},
   {id:'dragon',r:3,zh:'龙之心',ja:'竜の心臓',ic:'🐉',mod:{maxhp:15,steal:4,armor:3,speed:-5}},
   {id:'medal',r:3,zh:'冠军奖牌',ja:'チャンピオンメダル',ic:'🏅',mod:{melee:8,ranged:5,crit:5,maxhp:-5}},
+  {id:'sglove',r:0,zh:'弹簧拳套',ja:'バネグローブ',ic:'🥊',mod:{kb:20,atk:-3}},
+  {id:'bullhorn',r:1,zh:'蛮牛角',ja:'猛牛の角',ic:'🐂',mod:{kb:40,melee:2,speed:-3}},
   // 有特殊效果的道具：eff 是效果名，可以叠加
+  {id:'slam',r:2,ic:'💫',zh:'震荡锤头',ja:'衝撃ハンマー',eff:'slam',mod:{kb:60},dz:'击退 +60%，被击飞的怪撞到别的怪会造成伤害',dj:'ノックバック+60%、吹き飛んだ敵が他の敵に当たるとダメージ'},
+  {id:'quake',r:3,ic:'🏔',zh:'山崩',ja:'山崩れ',eff:'quake',mod:{kb:100},dz:'击退 +100%，连精英和首领也能推动',dj:'ノックバック+100%、エリートとボスも押せる'},
   {id:'bat',r:1,ic:'🦇',zh:'蝙蝠',ja:'コウモリ',eff:'vamp',dz:'击杀时 8% 几率回 1 血',dj:'倒すと8%でHP1回復'},
   {id:'bubble',r:2,ic:'🫧',zh:'泡泡盾',ja:'バブルシールド',eff:'bubble',dz:'每 8 秒挡下一次伤害',dj:'8秒ごとにダメージを1回防ぐ'},
   {id:'twins',r:3,ic:'👯',zh:'双胞胎',ja:'ふたご',eff:'multi',dz:'远程武器每次多射 1 颗子弹',dj:'遠距離武器の弾+1'},
@@ -160,14 +165,14 @@ const ITEMS=[
   {id:'angel',r:3,ic:'👼',zh:'天使',ja:'天使',eff:'angel',dz:'倒下时复活一次并回满血（用掉后消失）',dj:'一度だけ復活してHP全回復（使うと消える）'}];
 ITEMS.forEach(i=>{if(!i.mod)i.mod={}});
 // 叠加上限：特效道具默认 3 个；数值道具：普通/稀有不限，史诗/传说 10 个，神话/混沌 2 个
-const ITMAX={echo:1,twins:3,split:2,midas:1,phoenix:1,arm:2,book:2,nuke:2,tempest:2,angel:2};
+const ITMAX={quake:1,echo:1,twins:3,split:2,midas:1,phoenix:1,arm:2,book:2,nuke:2,tempest:2,angel:2};
 ITEMS.forEach(i=>{i.max=ITMAX[i.id]||(i.eff?3:i.r>=4?2:i.r>=2?10:99)});
 const owned=id=>P.items.reduce((n,x)=>n+(x===id),0),canGet=i=>owned(i.id)<i.max;
 const ITPRICE=[40,70,120,180,280,400];
 // ── 升级属性：四个稀有度的数值 ──
 // 升级只给小数值（参考土豆兄弟），没有「伤害%」；稀有度最高到传说；每升一级还自动 +1 生命上限
 const LVUP=[{k:'maxhp',v:[3,6,9,12]},{k:'regen',v:[1,2,3,4]},{k:'steal',v:[1,2,3,4]},{k:'melee',v:[2,4,6,8]},{k:'ranged',v:[1,2,3,4]},{k:'atk',v:[5,10,15,20]},
-  {k:'crit',v:[3,5,7,9]},{k:'range',v:[15,30,45,60]},{k:'armor',v:[1,2,3,4]},{k:'dodge',v:[3,6,9,12]},{k:'speed',v:[3,6,9,12]},{k:'luck',v:[5,10,15,20]},{k:'harvest',v:[5,8,10,12]},{k:'pickup',v:[10,20,30,40]}];
+  {k:'crit',v:[3,5,7,9]},{k:'range',v:[15,30,45,60]},{k:'armor',v:[1,2,3,4]},{k:'dodge',v:[3,6,9,12]},{k:'speed',v:[3,6,9,12]},{k:'luck',v:[5,10,15,20]},{k:'harvest',v:[5,8,10,12]},{k:'pickup',v:[10,20,30,40]},{k:'kb',v:[8,15,22,30]}];
 // ── 敌人：hp / 伤害随波数增长；wv 从第几波开始出现 ──
 const EN=[
   {r:16,hp:3,hpw:2,sp:110,dmg:1,dmgw:.6,mat:1,col:'#a7e06a',wv:1},           // 0 小外星人
@@ -186,12 +191,12 @@ const EN=[
 const AFX={fast:'⚡',shield:'🛡',boom:'💥',summon:'👥'};let HZ=[],EID=0;
 const tgtOf=e=>{let b=PL[0]||P,bd=1e18;for(const p of PL){if(p.dead)continue;const d=(p.x-e.x)**2+(p.y-e.y)**2;if(d<bd){bd=d;b=p}}return b};
 
-const L={zh:{title:'饭团大作战',pickC:'选一个饭团',pickW:'选起始武器',how:'按住屏幕拖动 = 移动，武器自动攻击',rule:'敌人掉的绿色材料 = 钱 + 经验；树会掉水果回血',rule2:'每波之间先升级，再去商店买武器和道具（商品可以锁定留到下一波）',rule3:'同样同阶的两把武器可以合成；第 10 波首领之后难度飙升，第 40 层是终局首领',rule4:'联机合作：两人各捡各的材料、各自升级和逛商店；倒下的人这一波结束后复活，两人都倒下才算失败',best:'最高纪录',waveN:n=>'第 '+n+' 波',boss:'首领战！',lvup:'升级！选一个',lvLeft:n=>'还有 '+n+' 次',shop:'商店',reroll:'刷新',next:'开始下一波',owned:'武器',sold:'已售出',sell:'再点一次卖出',full:'武器满了',lack:'材料不够',lock:'锁',locked:'已锁定',bag:'袋子',tier:['','','Ⅱ','Ⅲ','Ⅳ','菜鸟','青铜','白银','黄金','白金','钻石','大师','猎杀者'],rarN:['普通','稀有','史诗','传说','神话','混沌'],breakT:'突破！敌人变强了',cont:n=>'▶ 继续上一局（第 '+n+' 波）',finalT:'终局首领！',auraT:n=>'段位光环：'+n,rankL:'结算段位',noRank:'未定级',rankUp:n=>'晋级 '+n+'！',block:'挡住',
-  stat:{maxhp:'生命上限',regen:'回血',steal:'吸血 %',dmg:'伤害 %',melee:'近战伤害',ranged:'远程伤害',atk:'攻速 %',crit:'暴击 %',range:'射程',armor:'护甲',dodge:'闪避 %',speed:'移速 %',luck:'幸运',harvest:'收获',pickup:'拾取范围'},
-  over:'饭团倒下了…',win:'通关！',reached:n=>'撑到了第 '+n+' 波',kills:'击败',again:'再来一局',newBest:'新纪录！',pause:'暂停',resume:'继续',quit:'放弃这局',sureQ:'确定放弃？再点一次',lv:'Lv',wpnMerge:'合成升阶！',other:'日本語',cd:'冷却',dmgL:'伤害',merge:'可合成',noMelee:'这个饭团不能用近战',noGun:'这个饭团不能用远程',heal:'+回血',crate:'箱子：',cls:{blade:'刀剑',blunt:'钝器',gun:'枪械',magic:'魔法'},mergeB:'合成',sellB:'卖出',cancel:'取消',tapW:'点武器可以合成或卖出',revive:'天使救了你！',coop:'联机合作',waitMate:'等待队友选好…',mateReady:'队友已选好',waitNext:'等待队友准备…',youDown:'你倒下了 · 这一波结束后复活',mate:'队友',down:'倒下',leave:'退出联机'},
- ja:{title:'おにぎり大作戦',pickC:'おにぎりを選ぶ',pickW:'最初の武器を選ぶ',how:'画面を押してドラッグ = 移動、武器は自動攻撃',rule:'敵の緑の素材 = お金 + 経験値、木は回復の実を落とす',rule2:'ウェーブの合間にレベルアップとショップ（商品はロックで次に残せる）',rule3:'同じ武器・同じランク2つで合成、10ウェーブのボス後は急に難しく、40階が最終ボス',rule4:'オンライン協力：素材・レベルアップ・ショップはそれぞれ別。やられてもウェーブ後に復活、2人ともやられたら終わり',best:'ベスト',waveN:n=>'ウェーブ '+n,boss:'ボス戦！',lvup:'レベルアップ！1つ選ぶ',lvLeft:n=>'あと '+n+' 回',shop:'ショップ',reroll:'リロール',next:'次のウェーブへ',owned:'武器',sold:'売り切れ',sell:'もう一度で売却',full:'武器がいっぱい',lack:'素材が足りない',lock:'ロック',locked:'ロック中',bag:'袋',tier:['','','Ⅱ','Ⅲ','Ⅳ','ルーキー','ブロンズ','シルバー','ゴールド','プラチナ','ダイヤ','マスター','プレデター'],rarN:['ノーマル','レア','エピック','レジェンド','神話','カオス'],breakT:'突破！敵が強くなった',cont:n=>'▶ つづきから（ウェーブ '+n+'）',finalT:'最終ボス！',auraT:n=>'ランクオーラ：'+n,rankL:'ランク',noRank:'ランク外',rankUp:n=>n+' に昇格！',block:'ガード',
-  stat:{maxhp:'最大HP',regen:'HP回復',steal:'吸血 %',dmg:'ダメージ %',melee:'近接ダメージ',ranged:'遠距離ダメージ',atk:'攻撃速度 %',crit:'クリ %',range:'射程',armor:'アーマー',dodge:'回避 %',speed:'移動速度 %',luck:'運',harvest:'収穫',pickup:'拾う範囲'},
-  over:'おにぎりがやられた…',win:'クリア！',reached:n=>'ウェーブ '+n+' まで到達',kills:'撃破',again:'もう一回',newBest:'新記録！',pause:'ポーズ',resume:'つづける',quit:'あきらめる',sureQ:'本当に？もう一度タップ',lv:'Lv',wpnMerge:'合成でランクアップ！',other:'中文',cd:'クールダウン',dmgL:'ダメージ',merge:'合成できる',noMelee:'このおにぎりは近接武器を使えない',noGun:'このおにぎりは遠距離武器を使えない',heal:'+回復',crate:'箱：',cls:{blade:'刀剣',blunt:'鈍器',gun:'銃',magic:'魔法'},mergeB:'合成',sellB:'売る',cancel:'やめる',tapW:'武器をタップで合成・売却',revive:'天使が助けてくれた！',coop:'オンライン協力',waitMate:'相手の選択を待っています…',mateReady:'相手は準備OK',waitNext:'相手の準備を待っています…',youDown:'やられた · このウェーブの後に復活',mate:'仲間',down:'ダウン',leave:'オンラインをやめる'}};
+const L={zh:{title:'饭团大作战',pickC:'选一个饭团',pickW:'选起始武器',how:'按住屏幕拖动 = 移动，武器自动攻击',rule:'敌人掉的绿色材料 = 钱 + 经验；树会掉水果回血',rule2:'每波之间先升级，再去商店买武器和道具（商品可以锁定留到下一波）',rule3:'同样同阶的两把武器可以合成；打完第 10 波首领后所有武器升为青铜、难度提升，第 40 层是终局首领',rule4:'联机合作：两人各捡各的材料、各自升级和逛商店；倒下的人这一波结束后复活，两人都倒下才算失败',best:'最高纪录',waveN:n=>'第 '+n+' 波',boss:'首领战！',lvup:'升级！选一个',lvLeft:n=>'还有 '+n+' 次',shop:'商店',reroll:'刷新',next:'开始下一波',owned:'武器',sold:'已售出',sell:'再点一次卖出',full:'武器满了',lack:'材料不够',lock:'锁',locked:'已锁定',bag:'袋子',tier:['','','Ⅱ','Ⅲ','Ⅳ','菜鸟','青铜','白银','黄金','白金','钻石','大师','猎杀者'],rarN:['普通','稀有','史诗','传说','神话','混沌'],breakT:'突破！敌人变强了',cont:n=>'▶ 继续上一局（第 '+n+' 波）',finalT:'终局首领！',auraT:n=>'段位光环：'+n,rankL:'结算段位',noRank:'未定级',rankUp:n=>'晋级 '+n+'！',block:'挡住',
+  stat:{maxhp:'生命上限',regen:'回血',steal:'吸血 %',dmg:'伤害 %',melee:'近战伤害',ranged:'远程伤害',atk:'攻速 %',crit:'暴击 %',range:'射程',armor:'护甲',dodge:'闪避 %',speed:'移速 %',luck:'幸运',harvest:'收获',pickup:'拾取范围',kb:'击退 %',hpP:'生命 %',meleeP:'近战伤害 %',rangedP:'远程伤害 %',rangeP:'射程 %',matP:'材料 %'},
+  over:'饭团倒下了…',win:'通关！',reached:n=>'撑到了第 '+n+' 波',kills:'击败',again:'再来一局',newBest:'新纪录！',pause:'暂停',resume:'继续',quit:'放弃这局',sureQ:'确定放弃？再点一次',lv:'Lv',wpnMerge:'合成升阶！',other:'日本語',cd:'冷却',dmgL:'伤害',merge:'可合成',noMelee:'这个饭团不能用近战',noGun:'这个饭团不能用远程',heal:'+回血',crate:'箱子：',cls:{blade:'刀剑',blunt:'钝器',gun:'枪械',magic:'魔法'},mergeB:'合成',sellB:'卖出',cancel:'取消',tapW:'点武器可以合成或卖出',revive:'天使救了你！',allBronze:'全部武器晋升青铜！',coop:'联机合作',waitMate:'等待队友选好…',mateReady:'队友已选好',waitNext:'等待队友准备…',youDown:'你倒下了 · 这一波结束后复活',mate:'队友',down:'倒下',leave:'退出联机'},
+ ja:{title:'おにぎり大作戦',pickC:'おにぎりを選ぶ',pickW:'最初の武器を選ぶ',how:'画面を押してドラッグ = 移動、武器は自動攻撃',rule:'敵の緑の素材 = お金 + 経験値、木は回復の実を落とす',rule2:'ウェーブの合間にレベルアップとショップ（商品はロックで次に残せる）',rule3:'同じ武器・同じランク2つで合成、10ウェーブのボス後は全武器がブロンズに上がり、難しくなる、40階が最終ボス',rule4:'オンライン協力：素材・レベルアップ・ショップはそれぞれ別。やられてもウェーブ後に復活、2人ともやられたら終わり',best:'ベスト',waveN:n=>'ウェーブ '+n,boss:'ボス戦！',lvup:'レベルアップ！1つ選ぶ',lvLeft:n=>'あと '+n+' 回',shop:'ショップ',reroll:'リロール',next:'次のウェーブへ',owned:'武器',sold:'売り切れ',sell:'もう一度で売却',full:'武器がいっぱい',lack:'素材が足りない',lock:'ロック',locked:'ロック中',bag:'袋',tier:['','','Ⅱ','Ⅲ','Ⅳ','ルーキー','ブロンズ','シルバー','ゴールド','プラチナ','ダイヤ','マスター','プレデター'],rarN:['ノーマル','レア','エピック','レジェンド','神話','カオス'],breakT:'突破！敵が強くなった',cont:n=>'▶ つづきから（ウェーブ '+n+'）',finalT:'最終ボス！',auraT:n=>'ランクオーラ：'+n,rankL:'ランク',noRank:'ランク外',rankUp:n=>n+' に昇格！',block:'ガード',
+  stat:{maxhp:'最大HP',regen:'HP回復',steal:'吸血 %',dmg:'ダメージ %',melee:'近接ダメージ',ranged:'遠距離ダメージ',atk:'攻撃速度 %',crit:'クリ %',range:'射程',armor:'アーマー',dodge:'回避 %',speed:'移動速度 %',luck:'運',harvest:'収穫',pickup:'拾う範囲',kb:'ノックバック %',hpP:'最大HP %',meleeP:'近接ダメージ %',rangedP:'遠距離ダメージ %',rangeP:'射程 %',matP:'素材 %'},
+  over:'おにぎりがやられた…',win:'クリア！',reached:n=>'ウェーブ '+n+' まで到達',kills:'撃破',again:'もう一回',newBest:'新記録！',pause:'ポーズ',resume:'つづける',quit:'あきらめる',sureQ:'本当に？もう一度タップ',lv:'Lv',wpnMerge:'合成でランクアップ！',other:'中文',cd:'クールダウン',dmgL:'ダメージ',merge:'合成できる',noMelee:'このおにぎりは近接武器を使えない',noGun:'このおにぎりは遠距離武器を使えない',heal:'+回復',crate:'箱：',cls:{blade:'刀剣',blunt:'鈍器',gun:'銃',magic:'魔法'},mergeB:'合成',sellB:'売る',cancel:'やめる',tapW:'武器をタップで合成・売却',revive:'天使が助けてくれた！',allBronze:'全武器がブロンズに昇格！',coop:'オンライン協力',waitMate:'相手の選択を待っています…',mateReady:'相手は準備OK',waitNext:'相手の準備を待っています…',youDown:'やられた · このウェーブの後に復活',mate:'仲間',down:'ダウン',leave:'オンラインをやめる'}};
 let lang;try{const v=localStorage.getItem('minigames-lang');lang=v==='ja'||v==='zh'?v:null}catch(e){}
 if(!lang)lang=/^ja/i.test(navigator.language||'')?'ja':'zh';
 const T=()=>L[lang],nm=o=>o[lang];
@@ -214,7 +219,7 @@ function setPh(ph){P.phase=ph;if(!COOP||P===PL[ME])state=ph}
 function pmsg(t,life){if(!COOP||P===PL[ME])msg={t,life};else P.pm={t,life,n:((P.pm&&P.pm.n)||0)+1}}
 // 属性和道具效果每帧只算一次（FRAME 在主循环里递增）
 let FRAME=0,_sf=-1,_sc=null,_ef={},_ff=-1;const dirty=()=>{PL.forEach(p=>{p._sf=-1;p._ff=-1});if(P){P._sf=-1;P._ff=-1}};
-function stats(){if(P._sf===FRAME&&P._sc)return P._sc;const s=Object.assign({},BASE),add=m=>{for(const k in m)s[k]+=m[k]};add(CHARS[P.ch].mod);P.items.forEach(id=>add(ITEMS.find(i=>i.id===id).mod));add(P.lv);const cnt={};P.w.forEach(w=>{const c=WEAP.find(x=>x.id===w.id).cls;cnt[c]=(cnt[c]||0)+1});for(const c in cnt){const S2=SETS[c];s[S2.k]+=S2.v[Math.min(6,cnt[c])]}s.maxhp=Math.max(1,s.maxhp+(P.fruitHp||0));s.harvest+=P.hgrow;
+function stats(){if(P._sf===FRAME&&P._sc)return P._sc;const s=Object.assign({},BASE),add=m=>{for(const k in m)s[k]+=m[k]};add(CHARS[P.ch].mod);P.items.forEach(id=>add(ITEMS.find(i=>i.id===id).mod));add(P.lv);const cnt={};P.w.forEach(w=>{const c=WEAP.find(x=>x.id===w.id).cls;cnt[c]=(cnt[c]||0)+1});for(const c in cnt){const S2=SETS[c];s[S2.k]+=S2.v[Math.min(6,cnt[c])]}s.maxhp=Math.max(1,Math.round((s.maxhp+(P.fruitHp||0))*Math.max(.3,1+s.hpP/100)));s.harvest+=P.hgrow;
   // 上限：伤害%（只来自道具）软上限约 +300%，攻速约 +200%；射程最多 +150（近战只吃一半）；闪避 60%；暴击超过 100% 的部分变成暴击伤害
   const soft=(x,m)=>x<=0?x:Math.round(m*(1-Math.exp(-x/m)));s.dmg=soft(s.dmg,300);s.atk=soft(s.atk,200);s.range=Math.min(150,s.range);s.dodge=Math.min(60,s.dodge);
   P._sc=s;P._sf=FRAME;return s}
@@ -276,7 +281,7 @@ function spawnTick(dt){
   if((wave===9||(wave>WAVES&&wave%3===0&&!isBoss(wave)))&&wt>6&&P.elite!==wave){P.elite=wave;const ne=wave>WAVES?1+Math.floor((wave-WAVES)/10):1;for(let i=0;i<ne;i++){const g=freeSpot(250);spawnAt(6,g.x,g.y)}}}
 function hurtEnemy(e,dmg,kind,kx,ky,bonusCrit){const s=stats(),cc=s.crit+(bonusCrit||0),crit=kind!=='burn'&&Math.random()*100<cc,rage=P.hp<=s.maxhp/2?30*ef('rage'):0,mul=(kind==='melee'||kind==='gun')?1+(s.dmg+rage)/100:1,v=Math.max(1,Math.round(dmg*Math.max(.1,mul)*(crit?2+Math.max(0,cc-100)/100:1)));
   if(e.sh>0){const a=Math.min(e.sh,v);e.sh-=a;e.hp+=a;if(e.sh<=0){FX.ring.push({x:e.x,y:e.y,r:e.r*1.2,life:1,col:'#7fd8ff',w:10});burst(e.x,e.y,'#9fe0ff',18,320);drop(1500,300,.25,.06,'square')}}
-  e.hp-=v;e.hit=1;e.sq=1;if(!EN[e.type].tree&&!EN[e.type].boss){e.vx+=(kx||0)*1.6;e.vy+=(ky||0)*1.6}dmgPop(e.x,e.y-e.r,v,crit?'#ffe066':'#fff',crit,e,crit);
+  e.hp-=v;e.hit=1;e.sq=1;{const de=EN[e.type],qk=ef('quake'),res=de.tree?0:de.boss?(qk?.15:0):de.elite?(qk?.7:.35):(e.type===4||e.type===10)?(qk?.9:.5):1;if(res&&(kx||ky)){const km=1.6*res*(1+s.kb/100),nx=(kx||0)*km,ny=(ky||0)*km,nv=Math.hypot(nx,ny);if(nv>Math.hypot(e.vx,e.vy)){e.vx=nx;e.vy=ny;const sl=ef('slam');if(sl&&nv>250&&kind!=='slam'){e.slamT=.45;e.slamO=P.i;e.slamD=4*sl*PS()}}}}dmgPop(e.x,e.y-e.r,v,crit?'#ffe066':'#fff',crit,e,crit);
   const hv=kind==='melee'&&HEAVY[curId],hk=kind==='melee'||kind==='gun'||kind==='turret';S_hit(hv?'heavy':kind==='melee'?curCls:kind==='gun'&&curCls==='magic'?'magic':'gun');
   if(hk){if(!(e.fzc>0)){e.fz=EN[e.type].boss?.02:hv?.09:crit?.06:.035;e.fzc=.22}if(hv)e.sqH=1;const l=Math.hypot(kx||0,ky||0)||1,nx=(kx||0)/l,ny=(ky||0)/l,hx=e.x-nx*e.r*.7,hy=e.y-ny*e.r*.7;if(FX.spark.length>40)FX.spark.shift();FX.spark.push({x:hx,y:hy,a:Math.random()*3,life:1,s:(crit?1.5:1)*(hv?1.7:1),col:crit?'#ffe066':curT>=5?TCOL[curT-1]:hv?'#fff':'#fff3b0'});
     if(kind==='gun'&&parts.length<380){for(let i=0;i<2;i++){const a=Math.atan2(ny,nx)+rand(-.6,.6),sp=rand(150,320);parts.push({x:hx,y:hy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.7,col:curT>=5?TCOL[curT-1]:'#ffe9a0'})}}}
@@ -322,7 +327,7 @@ function endRun(){if(state==='over'&&gs!=='play')return;gs='over';clearSave();st
   beep(330,.3,'square',.05);setTimeout(()=>beep(220,.4,'square',.05),200)}
 
 // ── 武器 ──
-function wStat(w){const d=WEAP.find(x=>x.id===w.id),s=stats(),flat=d.kind==='melee'?s.melee:s.ranged;return{d,dmg:Math.max(1,d.dmg+flat*d.sc)*TDMG[w.t-1],cd:d.cd*TCD[w.t-1]/Math.max(.3,1+s.atk/100)/(1+ef('echo')),range:Math.max(60,d.range+(d.kind==='gun'?s.range:s.range*.5))}}
+function wStat(w){const d=WEAP.find(x=>x.id===w.id),s=stats(),flat=d.kind==='melee'?s.melee:s.ranged;const pc=1+(d.kind==='melee'?s.meleeP:s.rangedP)/100;return{d,dmg:Math.max(1,d.dmg+flat*d.sc)*TDMG[w.t-1]*Math.max(.1,pc),cd:d.cd*TCD[w.t-1]/Math.max(.3,1+s.atk/100)/(1+ef('echo')),range:Math.max(60,(d.range+(d.kind==='gun'?s.range:s.range*.5))*(d.kind==='gun'?1+s.rangeP/100:1))}}
 // 特效道具的伤害跟着玩家强度走：最高段位倍率 ×（1+伤害%）
 function PS(){const s=stats();let mt=1;for(const w of P.w)mt=Math.max(mt,w.t);return TDMG[mt-1]*(1+s.dmg/100)}
 function slotPos(i,n){const a=-Math.PI/2+i*Math.PI*2/Math.max(1,n);return{x:P.x+Math.cos(a)*38,y:P.y+Math.sin(a)*38}}
@@ -383,7 +388,8 @@ function update(dt){
     if(d.boss&&e.fin){e.aim-=dt;if(e.aim<=0){e.aim=1.1;const a0=Math.atan2(tp.y-e.y,tp.x-e.x);for(const da of[-.25,0,.25])EB.push({o:P.i,x:e.x,y:e.y,vx:Math.cos(a0+da)*300,vy:Math.sin(a0+da)*300,life:3,dmg:e.dmg})}if(Math.random()<dt*.25&&E.length<120)for(let j=0;j<4;j++)spawnAt(1,clamp(e.x+rand(-140,140),30,AW-30),clamp(e.y+rand(-140,140),30,AH-30))}
     if(d.boss){e.shot-=dt;if(e.shot<=0){e.shot=e.fin?1.6:2.3;for(let j=0;j<(e.fin?18:12);j++){const a=j/(e.fin?18:12)*Math.PI*2+e.t;EB.push({o:P.i,x:e.x,y:e.y,vx:Math.cos(a)*190,vy:Math.sin(a)*190,life:4,dmg:e.dmg})}}}
     if(d.elite){e.shot-=dt;if(e.shot<=0){e.shot=3;for(let j=0;j<6;j++){const a=Math.atan2(dy,dx)+(j-2.5)*.18;EB.push({o:P.i,x:e.x,y:e.y,vx:Math.cos(a)*210,vy:Math.sin(a)*210,life:3,dmg:e.dmg})}}}
-    near(e.x,e.y,e.r*2,o=>{if(o===e||o.dead)return;const ox=e.x-o.x,oy=e.y-o.y,od=Math.hypot(ox,oy),mn=e.r+o.r;if(od>0&&od<mn){const f=(mn-od)/od*.5;vx+=ox*f*6;vy+=oy*f*6}});
+    if(e.slamT>0)e.slamT-=dt;
+    near(e.x,e.y,e.r*2,o=>{if(o===e||o.dead)return;const ox=e.x-o.x,oy=e.y-o.y,od=Math.hypot(ox,oy),mn=e.r+o.r;if(e.slamT>0&&od<mn+6&&o._sl!==e.id&&!EN[o.type].tree){o._sl=e.id;const sp=PL[e.slamO]||PL[0],d0=e.slamD;asP(sp,()=>{hurtEnemy(o,d0,'slam',-ox*4,-oy*4);hurtEnemy(e,d0*.5,'slam',0,0)});FX.ring.push({x:(e.x+o.x)/2,y:(e.y+o.y)/2,r:10,life:.8,col:'#ffe066',w:5});if(e.dead)return true}if(od>0&&od<mn){const f=(mn-od)/od*.5;vx+=ox*f*6;vy+=oy*f*6}});
     if(e.slow>0){vx*=.6;vy*=.6}
     e.x=clamp(e.x+(vx+e.vx)*dt,e.r,AW-e.r);e.y=clamp(e.y+(vy+e.vy)*dt,e.r,AH-e.r);e.vx*=.85;e.vy*=.85;
     if(dd<e.r+18&&e.cd<=0){e.cd=.8;hitP(tp,e.ph===2||e.chP===2?Math.round(e.dmg*1.5):e.dmg)}}
@@ -424,12 +430,12 @@ function update(dt){
   P=PL[ME]||PL[0];SND='all';
   if(M.length>350){const m=M.splice(0,120);const al=alivePL();m.filter(x=>!x.fruit&&!x.crate).forEach((x,j)=>{(al[j%al.length]||PL[0]).bag++})}
   if(!isBoss(wave)&&wt>=waveDur(wave))endWave()}
-function gain(n){P.mat+=n;P.xp+=n/1.5;pickCombo=Math.min(14,pickCombo+1);pickT=.45;drop(880*Math.pow(2,pickCombo/12),1760*Math.pow(2,pickCombo/12),.05,.025,'triangle','pick',40);while(P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;P.pendLv++;dmgPop(P.x,P.y-50,T().lv+' '+P.lvl,'#7ed957');beep(988,.1,'triangle',.04)}}
+function gain(n){const mp=stats().matP;if(mp){P.matF=(P.matF||0)+n*mp/100;while(P.matF>=1){P.matF--;n++}}P.mat+=n;P.xp+=n/1.5;pickCombo=Math.min(14,pickCombo+1);pickT=.45;drop(880*Math.pow(2,pickCombo/12),1760*Math.pow(2,pickCombo/12),.05,.025,'triangle','pick',40);while(P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;P.pendLv++;dmgPop(P.x,P.y-50,T().lv+' '+P.lvl,'#7ed957');beep(988,.1,'triangle',.04)}}
 function openCrate(){const r=rollRar(stats().luck),pool=ITEMS.filter(i=>i.r<=r&&canGet(i)),it=pool[Math.floor(Math.random()*pool.length)];if(!it){P.mat+=30;return}P.items.push(it.id);if(it.mod.maxhp>0)P.hp+=it.mod.maxhp;pmsg(T().crate+it.ic+' '+nm(it),1.6);beep(1046,.2,'triangle',.05)}
 function endWave(){// 没捡的材料进袋子，下一波捡材料时翻倍
   M.forEach((m,i)=>{const p=PL[i%PL.length];if(m.crate)asP(p,openCrate);else if(!m.fruit)p.bag++});M=[];
   PL.forEach(p=>asP(p,()=>{const s=stats();if(s.harvest>0){gain(Math.round(s.harvest));if(wave<WAVES)P.hgrow+=Math.ceil(Math.max(1,s.harvest)*.05);else P.hgrow=Math.round(P.hgrow*.9)}}));
-  E=[];EB=[];B=[];marks=[];HZ=[];wave++;gs='inter';beep(784,.15,'square',.05);PL.forEach(p=>asP(p,()=>{if(P.pendLv>0)openLv();else openShop()}));P=PL[ME]}
+  E=[];EB=[];B=[];marks=[];HZ=[];if(wave===WAVES){PL.forEach(p=>{p.w.forEach(w=>{if(w.t<6)w.t=6});(p.shopOpts||[]).forEach(o=>{if(o.w&&o.t<6)o.t=6});asP(p,()=>pmsg(T().allBronze,2.4))});dirty();setTimeout(()=>{beep(784,.12,'square',.05);setTimeout(()=>beep(1046,.12,'square',.05),110);setTimeout(()=>beep(1568,.3,'triangle',.06),230)},300)}wave++;gs='inter';beep(784,.15,'square',.05);PL.forEach(p=>asP(p,()=>{if(P.pendLv>0)openLv();else openShop()}));P=PL[ME]}
 function openLv(){setPh('lvl');P.lvRerolls=0;rollLv();saveRun()}
 function rollLv(){const pool=LVUP.slice().sort(()=>Math.random()-.5),s=stats();P.lvOpts=pool.slice(0,Math.min(6,4+ef('book'))).map(o=>({k:o.k,r:Math.min(3,rollRar(s.luck)),v:0})).map(o=>(o.v=LVUP.find(x=>x.k===o.k).v[o.r],o))}
 function lvRerollCost(){return 1+Math.floor(wave/2)+P.lvRerolls*2}
@@ -583,7 +589,7 @@ function drawShop(){const t=T(),s=stats();cx.fillStyle='#1c1538';cx.fillRect(0,0
   const CP=cap();txt(t.owned+' '+P.w.length+'/'+CP+'  ·  '+t.tapW,VW/2,342+DY,13,'#fff','center',800);wR=[];const ws=Math.min(58,(VW-20)/CP-8),wx0=VW/2-(CP*ws+(CP-1)*8)/2;
   for(let i=0;i<CP;i++){const r={x:wx0+i*(ws+8),y:354+DY,w:ws,h:ws};wR.push(r);const w=P.w[i];UI.opt(cx,r,!!w&&sellArm===i,'#ffe066',{r:12});if(w&&mergePartner(i)>=0){cx.fillStyle='#7ed957';cx.beginPath();cx.arc(r.x+8,r.y+8,5,0,7);cx.fill()}if(!w)continue;const d=WEAP.find(x=>x.id===w.id);emo(d.ic,r.x+ws/2,r.y+ws/2-2,28);
     if(w.t>1){if(w.t>=5){cx.strokeStyle=TCOL[w.t-1];cx.lineWidth=3;UI.rr(cx,r.x+3,r.y+3,ws-6,ws-6,10);cx.stroke();txt(t.tier[w.t],r.x+ws/2,r.y+ws-7,10,TCOL[w.t-1],'center',900,3)}else txt(t.tier[w.t],r.x+ws-10,r.y+12,13,TCOL[w.t-1],'center',900,3)}}
-  const ks=Object.keys(t.stat),cols=VW>700?4:3,cw=Math.min(210,(VW-30)/cols);ks.forEach((k2,i)=>{const col=i%cols,row=Math.floor(i/cols),x=VW/2-cols*cw/2+col*cw+cw/2,y=446+DY+row*21;const v=s[k2];txt(t.stat[k2]+'  '+v,x,y,12,k2==='maxhp'||v>0?'#fff':v<0?'#ff9a8a':'rgba(255,255,255,.45)','center',700)});
+  const ks=Object.keys(t.stat).filter(k2=>!XSTAT[k2]||s[k2]),cols=VW>700?4:3,cw=Math.min(210,(VW-30)/cols);ks.forEach((k2,i)=>{const col=i%cols,row=Math.floor(i/cols),x=VW/2-cols*cw/2+col*cw+cw/2,y=446+DY+row*21;const v=s[k2];txt(t.stat[k2]+'  '+v,x,y,12,k2==='maxhp'||v>0?'#fff':v<0?'#ff9a8a':'rgba(255,255,255,.45)','center',700)});
   const iy=438+DY+Math.ceil(ks.length/cols)*21+18,CW=46,CH=40,per=Math.max(1,Math.floor((VW-30)/CW)),rows=Math.max(1,Math.floor((VH-84-iy+CH/2)/CH)),capN=per*rows;
   const G=[];P.items.forEach(id=>{const g=G.find(x=>x.id===id);if(g)g.n++;else G.push({id,n:1})});
   const pages=G.length>capN?Math.ceil(G.length/(capN-1)):1;itPages=pages;itPage=Math.min(itPage,pages-1);const showN=pages>1?capN-1:capN,G2=G.slice(itPage*showN,itPage*showN+showN);itR=[];
