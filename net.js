@@ -37,7 +37,7 @@ const NET={on:false,guest:false,flip:false,me:0,
   pl(e,def){return NET.on?(e&&e._r?1:0):def},
   lbl(other){return other==='中文'?'オンライン · タップで切断':'联机中 · 点击断开'},
   b(f,d,type,vol){if(NET.on&&!NET.guest)send({t:'b',a:[f,d,type,vol]})},
-  open(){el.hidden=false;pin='';pinShow();$('.code').textContent='';nst('')},
+  open(){el.hidden=false;$('h2').textContent=(cfg&&cfg.title)||'联机对战 / オンライン対戦';pin='';pinShow();$('.code').textContent='';nst('')},
   hide(){el.hidden=true;if(!NET.on)killPeer()},
   close(msg){const was=conn;conn=null;NET.on=NET.guest=NET.flip=false;NET.me=0;down.clear();try{was&&was.close()}catch(e){}killPeer();
     try{cfg&&cfg.start()}catch(e){}if(msg){NET.open();nst(msg)}},
@@ -45,7 +45,8 @@ const NET={on:false,guest:false,flip:false,me:0,
     if(now-lastRx>6000){NET.close('连接断了 / 接続が切れました');return}
     if(NET.guest){if(now-lastPing>1000){lastPing=now;send({t:'k'})}return}
     const dc=conn&&conn.dataChannel;if(dc&&dc.bufferedAmount>65536)return;
-    let s;try{s=cfg.snap()}catch(e){return}s.t='s';s.oa=Math.round(s.oa||0);send(s)}};
+    let s;try{s=cfg.snap()}catch(e){return}if(!s)return;s.t='s';s.oa=Math.round(s.oa||0);send(s)}};
+NET.send=o=>send(o);
 window.NET=NET;
 const rep=(k,v)=>typeof v==='number'?(Number.isInteger(v)?v:Math.round(v*1000)/1000):v instanceof Set?{__s:[...v]}:v;
 const rev=(k,v)=>v&&typeof v==='object'&&v.__s?new Set(v.__s):v;
@@ -72,9 +73,10 @@ function startNet(role,c){conn=c;NET.on=true;NET.guest=role==='guest';NET.flip=N
   c.on('data',onData);c.on('close',()=>{if(conn===c)NET.close('对方断开了 / 相手が切断しました')});c.on('error',()=>{});
   if(NET.guest)send({t:'l',v:cfg.myLang()});try{cfg.beep(880,.1,'square',.05)}catch(e){}}
 function onData(raw){let d;try{d=typeof raw==='string'?JSON.parse(raw,rev):raw}catch(e){return}if(!d||!d.t)return;lastRx=performance.now();
-  if(NET.guest){if(d.t==='s'){d.oa=performance.now()-d.oa;cfg.apply(d)}else if(d.t==='b')cfg.beep.apply(null,d.a);return}
+  if(NET.guest){if(d.t==='s'){d.oa=performance.now()-d.oa;cfg.apply(d)}else if(d.t==='b')cfg.beep.apply(null,d.a);else if(cfg.msg)cfg.msg(d);return}
   if(d.t==='l')cfg.setLang(d.v==='ja'?'ja':'zh');
-  else if(d.t==='p'){const ev=new Event(d.e,{cancelable:true});Object.defineProperty(ev,'pointerId',{value:1e6+d.id});ev._a={x:d.x,y:d.y};ev._r=1;cfg.canvas.dispatchEvent(ev)}}
+  else if(d.t==='p'){const ev=new Event(d.e,{cancelable:true});Object.defineProperty(ev,'pointerId',{value:1e6+d.id});ev._a={x:d.x,y:d.y};ev._r=1;cfg.canvas.dispatchEvent(ev)}
+  else if(cfg.msg)cfg.msg(d)}
 // 客机：拦下画布上的触摸，换成场地坐标发给房主
 function grab(e){if(!NET.on||!NET.guest||e._r||!cfg||e.target!==cfg.canvas)return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
   const t=e.type;if(t==='pointerdown'){try{cfg.audio()}catch(err){}down.add(e.pointerId)}else if(!down.has(e.pointerId))return;
