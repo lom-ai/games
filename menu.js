@@ -33,11 +33,11 @@ const el=document.createElement('div');el.id='gm';el.className='ui-bg';document.
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rules(){const l=(G.L&&G.L[lang])||{};return Object.keys(l).filter(k=>/^(how|rule\d*|hearts)$/.test(k)&&typeof l[k]==='string').map(k=>l[k])}
 const ICON={rules:'💡',local:'👥',cpu:'🤖',online:'🌐',solo:'▶️'};
-function render(){const t=T[lang],title=lang==='ja'?d.titleJa:d.titleZh;document.documentElement.lang=lang;
+function render(){const t=T[lang],lab=(m,x)=>d[m+x+(lang==='ja'?'Ja':'Zh')]||t[m+x],title=lang==='ja'?d.titleJa:d.titleZh;document.documentElement.lang=lang;
   el.innerHTML=`<div class="top"><a class="ui-pill" href="../">← ${esc(t.list)}</a><button class="ui-pill" data-a="lang">${esc(t.other)}</button></div>
   <div class="hero"><div class="badge" aria-hidden="true">${esc(d.icon||'🎮')}</div><h1>${esc(title)}</h1></div>
   <div class="list">
-   ${modes.map((m,i)=>`<button class="ui-btn b${i===0?' y':''}" data-a="${m}"><i aria-hidden="true">${ICON[m]}</i><span><b>${esc(t[m])}</b><small>${esc(t[m+'S'])}</small></span></button>`).join('')}
+   ${modes.map((m,i)=>`<button class="ui-btn b${i===0?' y':''}" data-a="${m}"><i aria-hidden="true">${ICON[m]}</i><span><b>${esc(lab(m,''))}</b><small>${esc(lab(m,'S'))}</small></span></button>`).join('')}
    <button class="ui-btn b rules" data-a="rules"><i aria-hidden="true">${ICON.rules}</i>${esc(t.rules)}</button>
   </div>
   <div class="modal" hidden><div class="ui-card card" role="dialog" aria-modal="true"><h2>${esc(title)} · ${esc(t.rulesT)}</h2><ul>${rules().map(r=>`<li>${esc(r)}</li>`).join('')}</ul><button class="ui-btn y b" data-a="close"><span><b>${esc(t.close)}</b></span></button></div></div>`}
